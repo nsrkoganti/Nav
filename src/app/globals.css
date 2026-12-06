@@ -1,26 +1,58 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/*
+ * Nav design tokens: a calm operations look. Status colours are reserved for status
+ * (go / needs permission / no fly / NOTAM) and never used as decoration.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-night: #0a101c;       /* page */
+  --color-panel: #111a2b;       /* cards, side panels */
+  --color-raised: #17233a;      /* inputs, hover */
+  --color-line: #22304a;
+  --color-text: #e6edf7;
+  --color-muted: #8d9bb3;
+  --color-sky: #4cc3ff;         /* brand and links */
+  --color-go: #2fd27a;
+  --color-permit: #f5b301;
+  --color-nofly: #ff5a5f;
+  --color-notam: #b07cff;
+
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-night);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-sky);
+  outline-offset: 2px;
+}
+
+/* Map popups in the dark theme */
+.maplibregl-popup-content {
+  background: var(--color-panel);
+  color: var(--color-text);
+  border: 1px solid var(--color-line);
+  border-radius: 10px;
+  font-size: 13px;
+  padding: 10px 12px;
+}
+.maplibregl-popup-tip {
+  border-top-color: var(--color-panel) !important;
+  border-bottom-color: var(--color-panel) !important;
+}
+.maplibregl-ctrl-attrib {
+  font-size: 10px;
 }

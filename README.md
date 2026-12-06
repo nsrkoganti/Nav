@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Nav
 
-## Getting Started
+Low-altitude operations for Andhra Pradesh: a prototype of a pre-flight check, flight log and
+fleet view for drone operators, built on top of the official Indian systems.
 
-First, run the development server:
+> **Prototype.** Airspace zones, NOTAMs and the fleet are **sample data** shaped like the real rules.
+> Before any flight, check the official DGCA airspace map and AAI NOTAMs. Permissions are granted
+> only on DigitalSky. Nav warns, guides and keeps records; it never grants permission.
+
+## What's in it
+
+| Page | What it does |
+|---|---|
+| `/` Overview | What Nav is, the official sources it builds on, the roadmap |
+| `/airspace` | Map of AP with yellow/red zones, NOTAM areas and airports. Click a spot for a *Can I fly here?* check: zones, NOTAMs, UIN, pilot certificate, insurance, live weather, daylight |
+| `/flights` | Plan a flight for a time and place, check it against the forecast for that hour, keep a logbook (stored in the browser), export CSV |
+| `/fleet` | Simulated fleet of five drones on AP missions, with conflict, geofence, airport and battery alerts |
+
+## Rules modelled (simplified from the Drone Rules 2021, as amended)
+
+- Within 8 km of an airport perimeter: yellow, needs ATC permission.
+- 8–12 km: up to 200 ft without permission.
+- Elsewhere: green up to 400 ft without permission; above that needs permission.
+- Red zones: only with central government permission.
+- UIN and remote pilot certificate required except for nano drones flown non-commercially.
+
+The rules live in `src/lib/check.ts`; the sample airspace in `src/lib/airspace.ts`.
+
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install          # also copies MapLibre's worker into /public (postinstall)
+npm run dev -- -p 3001
+npx tsx scripts/selftest.ts   # checks the pre-flight verdicts on known spots
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Data sources
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Weather: [Open-Meteo](https://open-meteo.com) (free, no key).
+- Basemap: © OpenStreetMap contributors, © CARTO.
+- Zones and NOTAMs: sample data until a data agreement with DGCA (DigitalSky) and AAI exists.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Next steps
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Ask AAI's aeronautical information service whether a machine-readable NOTAM feed is available to partners.
+2. Ask DGCA and APDC how approved partners connect to DigitalSky.
+3. Talk to 15–20 drone operators in AP; run the prototype with 2–3 of them.
+4. Propose a pilot corridor with APDC at Drone City, Orvakal.

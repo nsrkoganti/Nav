@@ -1,0 +1,10 @@
+"use client";
+
+import dynamic from "next/dynamic";
+
+// These views depend on the clock, the map and local storage, so they render in the browser only.
+const loading = () => <div className="flex flex-1 items-center justify-center text-sm text-muted">Loading…</div>;
+
+export const Airspace = dynamic(() => import("@/components/AirspaceView").then((m) => m.AirspaceView), { ssr: false, loading });
+export const Flights = dynamic(() => import("@/components/FlightsView").then((m) => m.FlightsView), { ssr: false, loading });
+export const Fleet = dynamic(() => import("@/components/FleetView").then((m) => m.FleetView), { ssr: false, loading });
