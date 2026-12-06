@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckList, DEFAULT_SETTINGS, SettingsFields, VerdictBadge, type Settings } from "@/components/CheckPanel";
+import { CheckList, DEFAULT_SETTINGS, SettingsFields, VerdictBadge, VerdictBlock, type Settings } from "@/components/CheckPanel";
 import { DRONE_CITY, sampleNotams } from "@/lib/airspace";
 import { checkFlight, fetchWeather, type CheckResult } from "@/lib/check";
 
@@ -81,113 +81,118 @@ export function FlightsView() {
     a.click();
   };
 
-  const input = "mt-1.5 h-10 w-full rounded-lg bg-raised px-3 text-sm ring-1 ring-line";
+  const input = "mt-1.5 h-10 w-full border border-hair bg-paper px-3 text-[14px]";
+  const label = "block font-mono text-[10.5px] text-muted";
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-8">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky">Flights</p>
-      <h1 className="mt-1.5 text-3xl font-semibold tracking-tight">Plan, check and log</h1>
-      <p className="mt-2 max-w-2xl text-sm text-muted">
-        Every planned flight is checked against zones, NOTAMs, paperwork and the forecast for its time, then kept in the logbook as a compliance record.
-      </p>
+    <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
+      <header className="grid gap-6 border-b border-hair pb-10 pt-12 lg:grid-cols-12">
+        <p className="font-mono text-[10.5px] text-muted lg:col-span-3">03 / FLIGHTS</p>
+        <div className="lg:col-span-9">
+          <h1 className="wide text-[clamp(2.2rem,5vw,4rem)] font-semibold leading-[0.95]">Plan, check, log.</h1>
+          <p className="mt-4 max-w-2xl text-[16px] leading-relaxed text-graphite">
+            Each planned flight is checked against zones, NOTAMs, paperwork and the forecast for its hour, and kept as a compliance record.
+          </p>
+        </div>
+      </header>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1fr]">
+      <div className="grid gap-10 py-10 lg:grid-cols-12">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             run();
           }}
-          className="space-y-4 rounded-2xl bg-panel p-5 ring-1 ring-line"
+          className="space-y-5 lg:col-span-5"
         >
-          <h2 className="font-semibold">Flight plan</h2>
-          <label className="block text-sm">
-            Name
-            <input value={name} onChange={(e) => setName(e.target.value)} required className={input} />
+          <h2 className="font-mono text-[10.5px] text-muted">FLIGHT PLAN</h2>
+          <label className={label}>
+            NAME
+            <input value={name} onChange={(e) => setName(e.target.value)} required className={`${input} font-sans text-ink`} />
           </label>
           <div className="grid grid-cols-2 gap-3">
-            <label className="block text-sm">
-              Latitude
-              <input type="number" step="0.0001" value={lat} onChange={(e) => setLat(Number(e.target.value))} className={`${input} tabular font-mono`} />
+            <label className={label}>
+              LATITUDE °N
+              <input type="number" step="0.0001" value={lat} onChange={(e) => setLat(Number(e.target.value))} className={`${input} tabular text-ink`} />
             </label>
-            <label className="block text-sm">
-              Longitude
-              <input type="number" step="0.0001" value={lng} onChange={(e) => setLng(Number(e.target.value))} className={`${input} tabular font-mono`} />
+            <label className={label}>
+              LONGITUDE °E
+              <input type="number" step="0.0001" value={lng} onChange={(e) => setLng(Number(e.target.value))} className={`${input} tabular text-ink`} />
             </label>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <label className="block text-sm">
-              Start
-              <input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} required className={input} />
+            <label className={label}>
+              START (IST)
+              <input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} required className={`${input} tabular text-ink`} />
             </label>
-            <label className="block text-sm">
-              Duration (minutes)
-              <input type="number" min={5} max={480} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className={input} />
+            <label className={label}>
+              DURATION MIN
+              <input type="number" min={5} max={480} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className={`${input} tabular text-ink`} />
             </label>
           </div>
           <SettingsFields value={settings} onChange={setSettings} />
-          <button type="submit" disabled={busy} className="h-11 w-full rounded-lg bg-sky text-sm font-semibold text-night hover:brightness-110 disabled:opacity-60">
-            {busy ? "Checking…" : "Check and add to logbook"}
+          <button type="submit" disabled={busy} className="inline-flex h-12 w-full items-center justify-center gap-3 bg-ink text-[14px] font-medium text-paper transition-colors hover:bg-signal disabled:opacity-60">
+            {busy ? "Checking…" : <>Check and log <span aria-hidden>→</span></>}
           </button>
         </form>
 
-        <div>
+        <div className="lg:col-span-7">
           {result ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="font-semibold">Result</h2>
-                <VerdictBadge verdict={result.verdict} />
-              </div>
+            <div className="space-y-6">
+              <VerdictBlock verdict={result.verdict} coords={`${lat.toFixed(4)}°N ${lng.toFixed(4)}°E`} />
               <CheckList result={result} />
             </div>
           ) : (
-            <div className="flex h-full min-h-48 items-center justify-center rounded-2xl border border-dashed border-line p-6 text-center text-sm text-muted">
-              Fill in the plan and run the check. The forecast for the flight&apos;s time comes from Open-Meteo.
+            <div className="flex h-full min-h-56 flex-col justify-between border border-dashed border-hair p-6">
+              <p className="font-mono text-[10.5px] text-muted">VERDICT · AWAITING PLAN</p>
+              <p className="max-w-sm text-[15px] text-graphite">Fill in the plan and run the check. The forecast for the flight&apos;s hour comes from Open-Meteo.</p>
             </div>
           )}
         </div>
       </div>
 
-      <section className="mt-12">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-lg font-semibold">Logbook</h2>
+      <section className="border-t border-hair py-10">
+        <div className="flex items-baseline justify-between gap-4">
+          <h2 className="font-mono text-[10.5px] text-muted">
+            LOGBOOK · <span className="text-ink">{String(log.length).padStart(3, "0")}</span> ENTRIES
+          </h2>
           {log.length > 0 && (
-            <div className="flex gap-2">
-              <button type="button" onClick={exportCsv} className="rounded-lg px-3 py-1.5 text-sm ring-1 ring-line hover:bg-raised">
+            <div className="flex gap-5 text-[13px]">
+              <button type="button" onClick={exportCsv} className="border-b border-ink pb-0.5 font-medium hover:border-signal hover:text-signal">
                 Export CSV
               </button>
-              <button type="button" onClick={() => save([])} className="rounded-lg px-3 py-1.5 text-sm text-muted ring-1 ring-line hover:text-nofly">
+              <button type="button" onClick={() => save([])} className="text-muted hover:text-nofly">
                 Clear
               </button>
             </div>
           )}
         </div>
         {log.length === 0 ? (
-          <p className="mt-4 text-sm text-muted">No flights logged yet. Checked flights are stored in this browser only.</p>
+          <p className="mt-4 text-[14px] text-muted">No flights logged yet. Checked flights are kept in this browser only.</p>
         ) : (
-          <div className="mt-4 overflow-x-auto rounded-xl ring-1 ring-line">
-            <table className="w-full min-w-[720px] text-left text-sm">
-              <thead className="bg-panel text-xs uppercase tracking-wider text-muted">
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-[14px]">
+              <thead className="border-y border-hair font-mono text-[10.5px] text-muted">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Flight</th>
-                  <th className="px-4 py-3 font-medium">Start</th>
-                  <th className="px-4 py-3 font-medium">Position</th>
-                  <th className="px-4 py-3 font-medium">Altitude</th>
-                  <th className="px-4 py-3 font-medium">Result</th>
+                  <th className="py-2.5 pr-4 font-normal">FLIGHT</th>
+                  <th className="py-2.5 pr-4 font-normal">START</th>
+                  <th className="py-2.5 pr-4 font-normal">POSITION</th>
+                  <th className="py-2.5 pr-4 font-normal">ALT</th>
+                  <th className="py-2.5 font-normal">VERDICT</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody>
                 {log.map((f) => (
-                  <tr key={f.id} className="hover:bg-panel/60">
-                    <td className="px-4 py-3 font-medium">{f.name}</td>
-                    <td className="tabular px-4 py-3 text-muted">
-                      {new Date(f.start).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · {f.minutes} min
+                  <tr key={f.id} className="border-b border-hair">
+                    <td className="py-3 pr-4 font-medium">{f.name}</td>
+                    <td className="tabular py-3 pr-4 font-mono text-[12px] text-graphite">
+                      {new Date(f.start).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })} · {f.minutes} MIN
                     </td>
-                    <td className="tabular px-4 py-3 font-mono text-xs text-muted">
-                      {f.lat.toFixed(4)}, {f.lng.toFixed(4)}
+                    <td className="tabular py-3 pr-4 font-mono text-[12px] text-graphite">
+                      {f.lat.toFixed(4)}°N {f.lng.toFixed(4)}°E
                     </td>
-                    <td className="tabular px-4 py-3">{f.settings.altitudeFt} ft</td>
-                    <td className="px-4 py-3">
-                      <VerdictBadge verdict={f.result.verdict} small />
+                    <td className="tabular py-3 pr-4 font-mono text-[12px]">{f.settings.altitudeFt} FT</td>
+                    <td className="py-3">
+                      <VerdictBadge verdict={f.result.verdict} />
                     </td>
                   </tr>
                 ))}

@@ -1,34 +1,42 @@
 @import "tailwindcss";
 
 /*
- * Nav design tokens: a calm operations look. Status colours are reserved for status
- * (go / needs permission / no fly / NOTAM) and never used as decoration.
+ * Nav: precision-aerospace. Bone and graphite with one signal colour (international orange).
+ * Status colours mean status only: go, needs permission, no fly, NOTAM. Hairlines, not cards.
  */
 @theme inline {
-  --color-night: #0a101c;       /* page */
-  --color-panel: #111a2b;       /* cards, side panels */
-  --color-raised: #17233a;      /* inputs, hover */
-  --color-line: #22304a;
-  --color-text: #e6edf7;
-  --color-muted: #8d9bb3;
-  --color-sky: #4cc3ff;         /* brand and links */
-  --color-go: #2fd27a;
-  --color-permit: #f5b301;
-  --color-nofly: #ff5a5f;
-  --color-notam: #b07cff;
+  --color-bone: #eeede8;        /* page */
+  --color-paper: #f7f6f2;       /* panels */
+  --color-ink: #121212;         /* text, primary actions */
+  --color-graphite: #2a2a29;
+  --color-muted: #6c6b66;
+  --color-hair: #d8d6cf;        /* hairlines */
+  --color-signal: #ff4f00;      /* international orange: brand, pins, focus */
+  --color-go: #17784a;
+  --color-permit: #b87300;
+  --color-nofly: #cc2a1f;
+  --color-notam: #5a3fd1;
 
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-plex), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-display: var(--font-archivo), var(--font-plex), sans-serif;
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
-  background: var(--color-night);
-  color: var(--color-text);
+  background: var(--color-bone);
+  color: var(--color-ink);
   font-family: var(--font-sans);
+}
+
+/* Expanded cut of Archivo for headlines and the wordmark */
+.wide {
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  letter-spacing: -0.02em;
 }
 
 .tabular {
@@ -36,22 +44,29 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-sky);
+  outline: 2px solid var(--color-signal);
   outline-offset: 2px;
 }
 
-/* Map popups in the dark theme */
-.maplibregl-popup-content {
-  background: var(--color-panel);
-  color: var(--color-text);
-  border: 1px solid var(--color-line);
-  border-radius: 10px;
-  font-size: 13px;
-  padding: 10px 12px;
+::selection {
+  background: var(--color-signal);
+  color: white;
 }
-.maplibregl-popup-tip {
-  border-top-color: var(--color-panel) !important;
-  border-bottom-color: var(--color-panel) !important;
+
+.maplibregl-popup-content {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: 1px solid var(--color-hair);
+  border-radius: 2px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 8px 10px;
+  box-shadow: none;
+}
+.maplibregl-ctrl-group {
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  border: 1px solid var(--color-hair);
 }
 .maplibregl-ctrl-attrib {
   font-size: 10px;

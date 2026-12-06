@@ -7,8 +7,16 @@ import { AP_BOUNDS } from "@/lib/airspace";
 
 type MapLib = typeof import("maplibre-gl");
 
-/** A dark basemap of Andhra Pradesh; onReady runs once the style has loaded. */
-export function MapView({ onReady, className = "" }: { onReady: (map: MapLibreMap, lib: MapLib) => void; className?: string }) {
+/** A quiet light basemap of Andhra Pradesh; onReady runs once the style has loaded. */
+export function MapView({
+  onReady,
+  className = "",
+  interactive = true,
+}: {
+  onReady: (map: MapLibreMap, lib: MapLib) => void;
+  className?: string;
+  interactive?: boolean;
+}) {
   const el = useRef<HTMLDivElement>(null);
   const ready = useRef(onReady);
 
@@ -22,19 +30,20 @@ export function MapView({ onReady, className = "" }: { onReady: (map: MapLibreMa
       lib.setWorkerUrl("/maplibre-gl-worker.mjs");
       map = new lib.Map({
         container: el.current,
-        style: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+        style: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
         bounds: AP_BOUNDS,
         fitBoundsOptions: { padding: 24 },
         attributionControl: { compact: true },
+        interactive,
       });
-      map.addControl(new lib.NavigationControl({ showCompass: false }), "top-right");
+      if (interactive) map.addControl(new lib.NavigationControl({ showCompass: false }), "top-right");
       map.on("load", () => ready.current(map!, lib));
     });
     return () => {
       cancelled = true;
       map?.remove();
     };
-  }, []);
+  }, [interactive]);
 
   return <div ref={el} className={`h-full w-full ${className}`} />;
 }

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
 import { MapView } from "@/components/MapView";
-import { CheckList, DEFAULT_SETTINGS, SettingsFields, VERDICT, VerdictBadge, type Settings } from "@/components/CheckPanel";
+import { CheckList, DEFAULT_SETTINGS, SettingsFields, VerdictBlock, type Settings } from "@/components/CheckPanel";
 import { sampleNotams, type LngLat } from "@/lib/airspace";
 import { addAirspace, ZONE_COLORS } from "@/lib/mapLayers";
 import { checkFlight, fetchWeather, type CheckResult, type Weather } from "@/lib/check";
@@ -36,7 +36,9 @@ export function AirspaceView() {
     if (!point || !mapRef.current || !lib.current) return;
     if (!marker.current) {
       const el = document.createElement("div");
-      el.className = "h-4 w-4 rounded-full bg-sky ring-4 ring-sky/30";
+      // A crosshair in signal orange
+      el.className = "relative h-7 w-7 border-[1.5px] border-signal";
+      el.innerHTML = '<span class="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 bg-signal"></span>';
       marker.current = new lib.current.Marker({ element: el });
     }
     marker.current.setLngLat(point).addTo(mapRef.current);
@@ -55,69 +57,64 @@ export function AirspaceView() {
 
   const activeNotams = notams.filter((n) => new Date(n.to) > now);
 
+  const coords = point ? `${point[1].toFixed(4)}°N ${point[0].toFixed(4)}°E` : "";
+
   return (
-    <div className="grid flex-1 grid-rows-[55vh_auto] lg:h-[calc(100vh-3.5rem)] lg:grid-cols-[1fr_420px] lg:grid-rows-1">
+    <div className="grid flex-1 grid-rows-[55vh_auto] lg:h-[calc(100vh-3.5rem)] lg:grid-cols-[1fr_440px] lg:grid-rows-1">
       <div className="relative">
         <MapView onReady={onReady} />
-        <div className="pointer-events-none absolute bottom-3 left-3 hidden rounded-lg bg-panel/90 px-3 py-2 text-[12px] ring-1 ring-line sm:block">
-          <p className="mb-1.5 font-semibold uppercase tracking-wider text-muted">Legend · sample data</p>
+        <div className="pointer-events-none absolute bottom-3 left-3 hidden border border-hair bg-paper/95 px-3 py-2.5 font-mono text-[10.5px] sm:block">
+          <p className="mb-2 text-muted">LEGEND · SAMPLE DATA</p>
           {[
             ["Red zone", ZONE_COLORS.red],
-            ["Yellow: ATC permission (0–8 km)", ZONE_COLORS.yellow],
-            ["Yellow: up to 200 ft (8–12 km)", "#f5b30180"],
+            ["Yellow · ATC permission · 0–8 km", ZONE_COLORS.yellow],
+            ["Yellow · up to 200 ft · 8–12 km", "#b8730066"],
             ["NOTAM area", ZONE_COLORS.notam],
           ].map(([label, color]) => (
-            <p key={label} className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-sm" style={{ background: color }} />
+            <p key={label} className="flex items-center gap-2 py-0.5">
+              <span className="h-2 w-2" style={{ background: color }} />
               {label}
             </p>
           ))}
-          <p className="mt-1 text-muted">Everywhere else: green up to 400 ft</p>
+          <p className="mt-1.5 text-muted">Elsewhere green · up to 400 ft</p>
         </div>
       </div>
 
-      <aside className="overflow-y-auto border-line bg-night p-5 lg:border-l">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky">Pre-flight check</p>
-        <h1 className="mt-1.5 text-2xl font-semibold tracking-tight">Can I fly here?</h1>
-        {/* Phones: the legend sits here instead of over the small map */}
-        <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-muted sm:hidden">
+      <aside className="overflow-y-auto border-hair bg-bone px-5 py-6 lg:border-l">
+        <p className="font-mono text-[10.5px] text-muted">02 / PRE-FLIGHT CHECK</p>
+        <h1 className="wide mt-2 text-[1.9rem] font-semibold leading-none">Can I fly here?</h1>
+        <p className="mt-3 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[10.5px] sm:hidden">
           {[
-            ["Red", ZONE_COLORS.red],
-            ["Yellow", ZONE_COLORS.yellow],
+            ["RED", ZONE_COLORS.red],
+            ["YELLOW", ZONE_COLORS.yellow],
             ["NOTAM", ZONE_COLORS.notam],
           ].map(([label, color]) => (
             <span key={label} className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-sm" style={{ background: color }} />
+              <span className="h-2 w-2" style={{ background: color }} />
               {label}
             </span>
           ))}
-          <span>· sample data</span>
+          <span className="text-muted">SAMPLE DATA</span>
         </p>
 
         {!point ? (
-          <p className="mt-2 text-sm text-muted">Click anywhere on the map of Andhra Pradesh. Nav checks zones, NOTAMs, your paperwork and the live weather for the next hour.</p>
+          <p className="mt-4 text-[15px] leading-relaxed text-graphite">
+            Select a point on the map. Nav checks zones, NOTAMs, paperwork and the weather for the next hour.
+          </p>
         ) : (
-          <div className="mt-4 space-y-4">
-            <div className={`rounded-xl p-4 ring-1 ${result ? VERDICT[result.verdict].cls : "bg-panel ring-line"}`}>
-              <div className="flex items-center justify-between gap-3">
-                {result ? <VerdictBadge verdict={result.verdict} /> : <span className="text-sm text-muted">Checking…</span>}
-                <span className="tabular font-mono text-xs text-muted">
-                  {point[1].toFixed(4)}°N {point[0].toFixed(4)}°E
-                </span>
-              </div>
-              {result && <p className="mt-2 text-sm text-text">{VERDICT[result.verdict].note}</p>}
-            </div>
+          <div className="mt-6 space-y-6">
+            <VerdictBlock verdict={result?.verdict ?? null} coords={coords} />
             {result && <CheckList result={result} />}
             <SettingsFields value={settings} onChange={setSettings} />
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-5">
               <Link
                 href={`/flights?lat=${point[1].toFixed(5)}&lng=${point[0].toFixed(5)}&alt=${settings.altitudeFt}`}
-                className="rounded-lg bg-sky px-4 py-2 text-sm font-semibold text-night hover:brightness-110"
+                className="inline-flex h-11 items-center gap-3 bg-ink px-5 text-[14px] font-medium text-paper transition-colors hover:bg-signal"
               >
-                Plan this flight
+                Plan this flight <span aria-hidden>→</span>
               </Link>
               {result?.verdict === "permission" && (
-                <a href="https://digitalsky.dgca.gov.in" target="_blank" rel="noopener noreferrer" className="rounded-lg px-4 py-2 text-sm font-semibold text-permit ring-1 ring-permit/50 hover:bg-permit/10">
+                <a href="https://digitalsky.dgca.gov.in" target="_blank" rel="noopener noreferrer" className="border-b border-ink pb-0.5 text-[14px] font-medium hover:border-signal hover:text-signal">
                   Apply on DigitalSky ↗
                 </a>
               )}
@@ -125,14 +122,14 @@ export function AirspaceView() {
           </div>
         )}
 
-        <section className="mt-8">
-          <h2 className="flex items-center justify-between text-sm font-semibold">
-            Active NOTAMs in AP
-            <span className="rounded-full bg-notam/15 px-2 py-0.5 text-[11px] text-notam">{activeNotams.length}</span>
+        <section className="mt-10">
+          <h2 className="flex items-baseline justify-between font-mono text-[10.5px] text-muted">
+            <span>ACTIVE NOTAMS · ANDHRA PRADESH</span>
+            <span className="text-ink">{String(activeNotams.length).padStart(2, "0")}</span>
           </h2>
-          <ul className="mt-3 space-y-2">
+          <ul className="mt-3 border-t border-hair">
             {activeNotams.map((n) => (
-              <li key={n.id}>
+              <li key={n.id} className="border-b border-hair">
                 <button
                   type="button"
                   onClick={() => {
@@ -140,14 +137,14 @@ export function AirspaceView() {
                     setWeather("loading");
                     setPoint(n.at);
                   }}
-                  className="w-full rounded-lg bg-panel p-3 text-left ring-1 ring-line hover:ring-notam/60"
+                  className="group w-full py-3 text-left"
                 >
-                  <p className="flex items-center justify-between gap-2 text-sm font-medium">
-                    {n.title}
-                    <span className="font-mono text-[11px] text-notam">{n.id}</span>
+                  <p className="flex items-baseline justify-between gap-3">
+                    <span className="text-[14px] font-medium group-hover:text-signal">{n.title}</span>
+                    <span className="font-mono text-[10.5px] text-notam">{n.id}</span>
                   </p>
-                  <p className="mt-1 text-xs text-muted">
-                    {fmt(n.from)} – {fmt(n.to)} · {n.radiusKm} km · {n.maxFt === null ? "no drones" : `up to ${n.maxFt} ft`}
+                  <p className="tabular mt-1 font-mono text-[10.5px] text-muted">
+                    {fmt(n.from)} – {fmt(n.to)} · R {n.radiusKm} KM · {n.maxFt === null ? "NO UAS" : `≤ ${n.maxFt} FT`}
                   </p>
                 </button>
               </li>
@@ -155,8 +152,8 @@ export function AirspaceView() {
           </ul>
         </section>
 
-        <p className="mt-8 rounded-lg bg-permit/10 p-3 text-xs leading-relaxed text-permit ring-1 ring-permit/30">
-          Prototype. Zones and NOTAMs here are sample data shaped like the real rules. Before any flight, check the official DGCA airspace map and AAI NOTAMs; permissions are granted only on DigitalSky. Weather: Open-Meteo.
+        <p className="mt-10 border-l-2 border-signal pl-3 text-[12px] leading-relaxed text-muted">
+          Prototype. Zones and NOTAMs are sample data shaped like the real rules. Check the official DGCA airspace map and AAI NOTAMs before any flight; permissions are granted only on DigitalSky. Weather: Open-Meteo.
         </p>
       </aside>
     </div>

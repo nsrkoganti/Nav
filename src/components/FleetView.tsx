@@ -68,9 +68,9 @@ function alertsFor(live: Live[]): Alert[] {
 }
 
 const LEVEL = {
-  conflict: { label: "Conflict", cls: "text-nofly ring-nofly/40 bg-nofly/10" },
-  geofence: { label: "Geofence", cls: "text-nofly ring-nofly/40 bg-nofly/10" },
-  caution: { label: "Caution", cls: "text-permit ring-permit/40 bg-permit/10" },
+  conflict: { label: "CONFLICT", text: "text-nofly", bar: "bg-nofly" },
+  geofence: { label: "GEOFENCE", text: "text-nofly", bar: "bg-nofly" },
+  caution: { label: "CAUTION", text: "text-permit", bar: "bg-permit" },
 };
 
 export function FleetView() {
@@ -87,12 +87,12 @@ export function FleetView() {
       type: "geojson",
       data: { type: "FeatureCollection", features: DRONES.map((d) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: d.route } })) },
     });
-    map.addLayer({ id: "routes", type: "line", source: "routes", paint: { "line-color": "#4cc3ff", "line-opacity": 0.45, "line-width": 1.5, "line-dasharray": [2, 2] } });
+    map.addLayer({ id: "routes", type: "line", source: "routes", paint: { "line-color": "#121212", "line-opacity": 0.55, "line-width": 1, "line-dasharray": [3, 3] } });
     for (const d of DRONES) {
       const el = document.createElement("button");
       el.type = "button";
-      el.className = "flex items-center gap-1 rounded-full bg-panel/95 py-0.5 pl-1 pr-2 text-[11px] font-semibold ring-1 ring-sky/60";
-      el.innerHTML = `<span class="h-2.5 w-2.5 rounded-full bg-sky"></span>${d.id}`;
+      el.className = "flex items-center gap-1 bg-ink py-px pl-1 pr-1.5 font-mono text-[10.5px] font-medium text-paper";
+      el.innerHTML = `<span class="h-2 w-2 bg-signal"></span>${d.id}`;
       el.onclick = () => setSelected(d.id);
       markers.current.set(d.id, new lib.Marker({ element: el }).setLngLat(d.route[0]).addTo(map));
     }
@@ -128,7 +128,7 @@ export function FleetView() {
   useEffect(() => {
     for (const [id, m] of markers.current) {
       const dot = m.getElement().firstElementChild as HTMLElement | null;
-      if (dot) dot.className = `h-2.5 w-2.5 rounded-full ${flagged.has(id) ? "bg-nofly animate-pulse" : "bg-sky"}`;
+      if (dot) dot.className = `h-2 w-2 ${flagged.has(id) ? "bg-nofly animate-pulse" : "bg-signal"}`;
     }
   });
 
@@ -139,66 +139,70 @@ export function FleetView() {
   };
 
   return (
-    <div className="grid flex-1 grid-rows-[55vh_auto] lg:h-[calc(100vh-3.5rem)] lg:grid-cols-[1fr_420px] lg:grid-rows-1">
+    <div className="grid flex-1 grid-rows-[55vh_auto] lg:h-[calc(100vh-3.5rem)] lg:grid-cols-[1fr_440px] lg:grid-rows-1">
       <div className="relative">
         <MapView onReady={onReady} />
-        <p className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-panel/90 px-3 py-2 text-[12px] text-muted ring-1 ring-line">
-          Simulated fleet · {SPEEDUP}× speed · sample airspace
+        <p className="pointer-events-none absolute bottom-3 left-3 border border-hair bg-paper/95 px-2 py-1 font-mono text-[10.5px] text-muted">
+          SIMULATED FLEET · {SPEEDUP}× · SAMPLE AIRSPACE
         </p>
       </div>
 
-      <aside className="overflow-y-auto border-line bg-night p-5 lg:border-l">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-sky">Fleet operations</p>
-        <h1 className="mt-1.5 text-2xl font-semibold tracking-tight">Live fleet</h1>
+      <aside className="overflow-y-auto border-hair bg-bone px-5 py-6 lg:border-l">
+        <p className="font-mono text-[10.5px] text-muted">04 / FLEET</p>
+        <h1 className="wide mt-2 text-[1.9rem] font-semibold leading-none">Live fleet</h1>
 
-        <section className="mt-5">
-          <h2 className="flex items-center justify-between text-sm font-semibold">
-            Alerts
-            <span className={`rounded-full px-2 py-0.5 text-[11px] ${alerts.length ? "bg-nofly/15 text-nofly" : "bg-go/15 text-go"}`}>{alerts.length || "All clear"}</span>
+        <section className="mt-8">
+          <h2 className="flex items-baseline justify-between font-mono text-[10.5px] text-muted">
+            <span>ALERTS</span>
+            <span className={alerts.length ? "text-nofly" : "text-go"}>{alerts.length ? String(alerts.length).padStart(2, "0") : "ALL CLEAR"}</span>
           </h2>
-          <ul className="mt-3 space-y-2" aria-live="polite">
+          <ul className="mt-3 border-t border-hair" aria-live="polite">
             {alerts.map((a) => (
-              <li key={a.key} className={`rounded-lg px-3 py-2 text-[13px] ring-1 ${LEVEL[a.level].cls}`}>
-                <span className="font-semibold uppercase tracking-wider">{LEVEL[a.level].label}</span> · {a.text}
+              <li key={a.key} className="grid grid-cols-[3px_1fr] gap-3 border-b border-hair py-3">
+                <span className={LEVEL[a.level].bar} />
+                <p className="text-[13px] leading-snug">
+                  <span className={`mr-2 font-mono text-[10.5px] font-medium ${LEVEL[a.level].text}`}>{LEVEL[a.level].label}</span>
+                  {a.text}
+                </p>
               </li>
             ))}
           </ul>
         </section>
 
-        <section className="mt-7">
-          <h2 className="text-sm font-semibold">Drones ({DRONES.length})</h2>
-          <ul className="mt-3 space-y-2">
+        <section className="mt-10">
+          <h2 className="flex items-baseline justify-between font-mono text-[10.5px] text-muted">
+            <span>AIRCRAFT</span>
+            <span className="text-ink">{String(DRONES.length).padStart(2, "0")}</span>
+          </h2>
+          <ul className="mt-3 border-t border-hair">
             {DRONES.map((d) => {
               const l = live.find((x) => x.id === d.id);
               return (
-                <li key={d.id}>
-                  <button
-                    type="button"
-                    onClick={() => focus(d.id)}
-                    className={`w-full rounded-lg bg-panel p-3 text-left ring-1 transition-shadow ${selected === d.id ? "ring-sky" : "ring-line hover:ring-sky/50"}`}
-                  >
-                    <p className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-sm font-semibold">{d.id}</span>
-                      <span className={`h-2 w-2 rounded-full ${flagged.has(d.id) ? "bg-nofly" : "bg-go"}`} />
+                <li key={d.id} className="border-b border-hair">
+                  <button type="button" onClick={() => focus(d.id)} className={`group w-full py-3.5 text-left ${selected === d.id ? "bg-paper" : ""}`}>
+                    <p className="flex items-baseline justify-between gap-2 px-1">
+                      <span className="flex items-center gap-2 font-mono text-[13px] font-medium">
+                        <span className={`h-2 w-2 ${flagged.has(d.id) ? "bg-nofly" : "bg-go"}`} />
+                        {d.id}
+                      </span>
+                      <span className="text-[12px] text-muted group-hover:text-signal">{d.mission}</span>
                     </p>
-                    <p className="mt-0.5 text-[13px] text-muted">
-                      {d.mission} · {d.operator}
-                    </p>
+                    <p className="mt-0.5 px-1 pl-5 text-[12.5px] text-muted">{d.operator}</p>
                     {l && (
-                      <p className="tabular mt-2 grid grid-cols-3 gap-2 text-xs">
-                        <span>
-                          <span className="block text-muted">Altitude</span>
-                          {l.altitudeFt} ft
-                        </span>
-                        <span>
-                          <span className="block text-muted">Speed</span>
-                          {d.kmh} km/h
-                        </span>
-                        <span>
-                          <span className="block text-muted">Battery</span>
-                          {Math.round(l.battery)}%
-                        </span>
-                      </p>
+                      <dl className="tabular mt-2.5 grid grid-cols-3 px-1 pl-5 font-mono text-[11px]">
+                        <div>
+                          <dt className="text-muted">ALT</dt>
+                          <dd>{l.altitudeFt} FT</dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted">GS</dt>
+                          <dd>{d.kmh} KM/H</dd>
+                        </div>
+                        <div>
+                          <dt className="text-muted">BATT</dt>
+                          <dd className={l.battery < 25 ? "text-permit" : ""}>{Math.round(l.battery)}%</dd>
+                        </div>
+                      </dl>
                     )}
                   </button>
                 </li>
@@ -207,8 +211,8 @@ export function FleetView() {
           </ul>
         </section>
 
-        <p className="mt-8 rounded-lg bg-permit/10 p-3 text-xs leading-relaxed text-permit ring-1 ring-permit/30">
-          Prototype. Drones, operators and routes are simulated. In production, positions come from each drone&apos;s telemetry or the pilot&apos;s app, and alerts follow the official airspace data.
+        <p className="mt-10 border-l-2 border-signal pl-3 text-[12px] leading-relaxed text-muted">
+          Prototype. Aircraft, operators and routes are simulated. In service, positions come from each drone&apos;s telemetry or the pilot&apos;s app, and alerts follow the official airspace data.
         </p>
       </aside>
     </div>

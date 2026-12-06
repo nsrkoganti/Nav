@@ -2,37 +2,55 @@
 
 import { CATEGORIES, type Category, type CheckResult, type Status, type Verdict } from "@/lib/check";
 
-export const VERDICT: Record<Verdict, { label: string; note: string; cls: string }> = {
-  go: { label: "Go", note: "No permission needed for this flight.", cls: "bg-go/15 text-go ring-go/40" },
-  permission: { label: "Needs permission", note: "Apply on DigitalSky before you fly.", cls: "bg-permit/15 text-permit ring-permit/40" },
-  "no-fly": { label: "No fly", note: "This flight is not allowed as planned.", cls: "bg-nofly/15 text-nofly ring-nofly/40" },
+export const VERDICT: Record<Verdict, { label: string; note: string; text: string; bg: string }> = {
+  go: { label: "Go", note: "No permission needed for this flight.", text: "text-go", bg: "bg-go" },
+  permission: { label: "Permission", note: "Apply on DigitalSky before you fly.", text: "text-permit", bg: "bg-permit" },
+  "no-fly": { label: "No fly", note: "This flight is not allowed as planned.", text: "text-nofly", bg: "bg-nofly" },
 };
 
-const DOT: Record<Status, string> = { pass: "bg-go", warn: "bg-permit", fail: "bg-nofly" };
+const STATUS: Record<Status, { code: string; cls: string }> = {
+  pass: { code: "PASS", cls: "text-go" },
+  warn: { code: "CHECK", cls: "text-permit" },
+  fail: { code: "FAIL", cls: "text-nofly" },
+};
 
-export function VerdictBadge({ verdict, small = false }: { verdict: Verdict; small?: boolean }) {
+/** A small status mark: a coloured square and the word, in mono. */
+export function VerdictBadge({ verdict }: { verdict: Verdict }) {
   const v = VERDICT[verdict];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full ring-1 ${v.cls} ${small ? "px-2 py-0.5 text-[11px]" : "px-3 py-1 text-xs"} font-semibold uppercase tracking-wider`}>
-      <span className="h-1.5 w-1.5 rounded-full bg-current" />
+    <span className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-medium uppercase ${v.text}`}>
+      <span className={`h-2 w-2 ${v.bg}`} />
       {v.label}
     </span>
   );
 }
 
+/** The verdict as a large typographic readout. */
+export function VerdictBlock({ verdict, coords }: { verdict: Verdict | null; coords: string }) {
+  const v = verdict ? VERDICT[verdict] : null;
+  return (
+    <div className="border border-hair bg-paper">
+      <div className={`h-1 ${v ? v.bg : "bg-hair"}`} />
+      <div className="p-5">
+        <p className="flex justify-between font-mono text-[10.5px] text-muted">
+          <span>VERDICT</span>
+          <span className="tabular">{coords}</span>
+        </p>
+        <p className={`wide mt-3 text-[2.6rem] font-semibold uppercase leading-none ${v ? v.text : "text-muted"}`}>{v ? v.label : "Checking"}</p>
+        {v && <p className="mt-3 text-[14px] text-graphite">{v.note}</p>}
+      </div>
+    </div>
+  );
+}
+
 export function CheckList({ result }: { result: CheckResult }) {
   return (
-    <ul className="divide-y divide-line rounded-xl bg-panel ring-1 ring-line">
+    <ul className="border-y border-hair">
       {result.items.map((i) => (
-        <li key={i.id} className="flex gap-3 px-4 py-3">
-          <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${DOT[i.status]}`} aria-hidden />
-          <div className="min-w-0">
-            <p className="text-sm font-medium">
-              {i.label}
-              <span className="sr-only">: {i.status}</span>
-            </p>
-            <p className="mt-0.5 text-[13px] leading-snug text-muted">{i.detail}</p>
-          </div>
+        <li key={i.id} className="grid grid-cols-[1fr_auto] gap-x-4 border-b border-hair py-3 last:border-b-0">
+          <p className="text-[14px] font-medium">{i.label}</p>
+          <p className={`font-mono text-[10.5px] font-medium ${STATUS[i.status].cls}`}>{STATUS[i.status].code}</p>
+          <p className="col-span-2 mt-0.5 text-[13px] leading-snug text-muted">{i.detail}</p>
         </li>
       ))}
     </ul>
@@ -47,11 +65,11 @@ export const DEFAULT_SETTINGS: Settings = { altitudeFt: 120, category: "micro", 
 export function SettingsFields({ value, onChange }: { value: Settings; onChange: (s: Settings) => void }) {
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onChange({ ...value, [k]: v });
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <label className="block">
-        <span className="flex justify-between text-sm">
-          <span>Altitude above ground</span>
-          <span className="tabular font-mono text-sky">{value.altitudeFt} ft</span>
+        <span className="flex items-baseline justify-between">
+          <span className="font-mono text-[10.5px] text-muted">ALTITUDE AGL</span>
+          <span className="tabular font-mono text-[15px] font-medium">{value.altitudeFt} ft</span>
         </span>
         <input
           type="range"
@@ -60,15 +78,21 @@ export function SettingsFields({ value, onChange }: { value: Settings; onChange:
           step={10}
           value={value.altitudeFt}
           onChange={(e) => set("altitudeFt", Number(e.target.value))}
-          className="mt-2 w-full accent-sky"
+          className="mt-2 w-full accent-ink"
         />
+        <span className="tabular mt-1 flex justify-between font-mono text-[10px] text-muted">
+          <span>0</span>
+          <span>200</span>
+          <span>400</span>
+          <span>600</span>
+        </span>
       </label>
       <label className="block">
-        <span className="text-sm">Drone category</span>
+        <span className="font-mono text-[10.5px] text-muted">DRONE CATEGORY</span>
         <select
           value={value.category}
           onChange={(e) => set("category", e.target.value as Category)}
-          className="mt-1.5 h-10 w-full rounded-lg bg-raised px-3 text-sm ring-1 ring-line"
+          className="mt-1.5 h-10 w-full border border-hair bg-paper px-3 text-[14px]"
         >
           {CATEGORIES.map((c) => (
             <option key={c.id} value={c.id}>
@@ -77,20 +101,26 @@ export function SettingsFields({ value, onChange }: { value: Settings; onChange:
           ))}
         </select>
       </label>
-      <fieldset className="grid grid-cols-3 gap-2 text-[13px]">
-        <legend className="mb-1.5 text-sm">Paperwork</legend>
-        {(
-          [
-            ["uin", "UIN"],
-            ["rpc", "Pilot RPC"],
-            ["insurance", "Insurance"],
-          ] as const
-        ).map(([k, label]) => (
-          <label key={k} className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 py-2 ring-1 ${value[k] ? "bg-go/10 text-go ring-go/40" : "bg-raised text-muted ring-line"}`}>
-            <input type="checkbox" checked={value[k]} onChange={(e) => set(k, e.target.checked)} className="sr-only" />
-            {value[k] ? "✓" : "✕"} {label}
-          </label>
-        ))}
+      <fieldset>
+        <legend className="font-mono text-[10.5px] text-muted">PAPERWORK</legend>
+        <div className="mt-1.5 grid grid-cols-3 border border-hair">
+          {(
+            [
+              ["uin", "UIN"],
+              ["rpc", "Pilot RPC"],
+              ["insurance", "Insurance"],
+            ] as const
+          ).map(([k, label], i) => (
+            <label
+              key={k}
+              className={`flex cursor-pointer items-center justify-center gap-1.5 py-2.5 text-[13px] transition-colors ${i ? "border-l border-hair" : ""} ${value[k] ? "bg-ink text-paper" : "bg-paper text-muted hover:text-ink"}`}
+            >
+              <input type="checkbox" checked={value[k]} onChange={(e) => set(k, e.target.checked)} className="sr-only" />
+              <span aria-hidden className={`h-1.5 w-1.5 ${value[k] ? "bg-signal" : "border border-muted"}`} />
+              {label}
+            </label>
+          ))}
+        </div>
       </fieldset>
     </div>
   );
