@@ -39,6 +39,7 @@ const PHASES = [
   { when: "M0 – M6", title: "Pre-flight and compliance", body: "Airspace, NOTAMs, the check, planning and the log, for pilots and operators." },
   { when: "M6 – M12", title: "Fleet and separation", body: "Shared flight intent between operators, conflict and geofence alerts. A corridor with APDC." },
   { when: "M12 – M24", title: "Traffic service provider", body: "Licensed provider when the national framework opens, connected to AAI and DigitalSky." },
+  { when: "M24 +", title: "Passenger air mobility", body: "eVTOL air taxis carrying people: vertiports, fixed corridors, passenger flight planning and separation from drone traffic." },
 ];
 
 export default function Overview() {
@@ -61,7 +62,7 @@ export default function Overview() {
           </h1>
           <div className="mt-10 grid gap-8 sm:grid-cols-[1fr_auto] sm:items-end">
             <p className="max-w-xl text-[17px] leading-relaxed text-graphite">
-              Nav is the operating layer for drones in Andhra Pradesh: one check across zones, NOTAMs, paperwork and weather before every flight, a log that holds up to inspection, and every aircraft of a fleet on one display.
+              Nav is the operating layer for low-altitude aviation in Andhra Pradesh, drones today and passenger air taxis next: one check across zones, NOTAMs, paperwork and weather before every flight, a log that holds up to inspection, and every aircraft of a fleet on one display.
             </p>
             <div className="flex items-center gap-6">
               <Link href="/airspace" className="inline-flex h-12 items-center gap-3 bg-ink px-6 text-[14px] font-medium text-paper transition-colors hover:bg-signal">
@@ -147,7 +148,7 @@ export default function Overview() {
       {/* Roadmap */}
       <section className="grid gap-8 py-16 lg:grid-cols-12">
         <h2 className="font-mono text-[11px] text-muted lg:col-span-3">ROADMAP</h2>
-        <ol className="grid gap-8 sm:grid-cols-3 lg:col-span-9">
+        <ol className="grid gap-8 sm:grid-cols-2 xl:grid-cols-4 lg:col-span-9">
           {PHASES.map((p, i) => (
             <li key={p.when} className="border-t-2 border-ink pt-5">
               <p className="flex items-center justify-between font-mono text-[11px]">

@@ -1,7 +1,15 @@
 # Nav
 
 Low-altitude operations for Andhra Pradesh: a prototype of a pre-flight check, flight log and
-fleet view for drone operators, built on top of the official Indian systems.
+fleet view for drone operators, built on top of the official Indian systems. Longer term, the same
+airspace layer serves advanced air mobility: eVTOL air taxis carrying passengers.
+
+## Roadmap
+
+1. **M0–M6 Pre-flight and compliance:** airspace, NOTAMs, the check, planning and the log.
+2. **M6–M12 Fleet and separation:** shared flight intent, conflict and geofence alerts, a corridor with APDC.
+3. **M12–M24 Traffic service provider:** licensed provider, connected to AAI and DigitalSky.
+4. **M24+ Passenger air mobility:** vertiports, fixed air-taxi corridors, passenger flight planning, separation from drone traffic.
 
 > **Prototype.** Airspace zones, NOTAMs and the fleet are **sample data** shaped like the real rules.
 > Before any flight, check the official DGCA airspace map and AAI NOTAMs. Permissions are granted
