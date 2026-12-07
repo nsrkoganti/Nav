@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { checkFlight, type Flight } from "../src/lib/check";
 import { sampleNotams } from "../src/lib/airspace";
 import { crewOptions, crewProblems, missionCheck, type Mission } from "../src/lib/missions";
+import { alerts, delay, opsState } from "../src/lib/ops";
 import { airworthiness, EMPTY_REGISTRY, paperwork, pilotFindings, type Aircraft, type Defect, type Doc, type Pilot, recordSortie, requiredReading, unread, type Registry } from "../src/lib/registry";
 
 const now = new Date();
@@ -77,4 +78,24 @@ assert.equal(missionCheck({ ...fleet, missions: [] }, { ...mission, pilotId: "p"
 assert.equal(missionCheck(fleet, { ...mission, lat: 13.7199, lng: 80.2304 }).verdict, "no-fly", "mission inside a red zone");
 const done = recordSortie({ ...fleet, missions: [{ ...mission, status: "scheduled" }] }, { id: "s2", aircraftId: "a", pilotId: "p", takeoff: "2026-12-08T04:00:00Z", landing: "2026-12-08T04:50:00Z", batteries: 1, notes: "", missionId: "m" });
 assert.equal(done.missions[0].status, "flown", "tech log entry closes the mission");
+
+// Operations: states, alerts and delays
+const sched: Mission = { ...mission, status: "scheduled", pilotId: "p", aircraftId: "a" }; // 04:00–05:00 UTC
+const at = (iso: string) => new Date(iso);
+assert.equal(opsState(sched, at("2026-12-08T03:00:00Z")), "upcoming");
+assert.equal(opsState(sched, at("2026-12-08T04:30:00Z")), "in-progress");
+assert.equal(opsState(sched, at("2026-12-08T05:00:00Z")), "overdue", "ended without a recorded flight");
+assert.equal(opsState(mission, at("2026-12-08T03:00:00Z")), "unassigned");
+const ops = (missions: Mission[], now: string, extra: Partial<Registry> = {}) => alerts({ ...EMPTY_REGISTRY, pilots: [pilot], aircraft: [craft], missions, ...extra }, at(now));
+assert.equal(ops([sched], "2026-12-08T03:00:00Z").length, 0, "healthy schedule raises nothing");
+assert.equal(ops([sched], "2026-12-08T06:00:00Z")[0].title, "C: no flight recorded");
+assert.equal(ops([mission], "2026-12-08T03:00:00Z")[0].status, "fail", "unassigned, starting within 2 h");
+assert.equal(ops([mission], "2026-12-07T10:00:00Z")[0].status, "warn", "unassigned, starting within 24 h");
+assert.equal(ops([mission], "2026-12-05T10:00:00Z").length, 0, "unassigned but days away");
+assert.equal(ops([{ ...sched, status: "flown" }], "2026-12-08T06:00:00Z").length, 0, "flown missions are done");
+const grounded = ops([sched], "2026-12-08T03:00:00Z", { defects: [defect(true)] });
+assert.deepEqual(grounded.map((a) => a.status), ["fail", "warn"], "grounding defect: crew alert first, then aircraft");
+assert.equal(ops([], "2027-06-25T10:00:00Z")[0].title, "P: RPC expires within a week");
+assert.equal(ops([], "2027-07-01T10:00:00Z")[0].title, "P: no valid RPC");
+assert.equal(delay(sched, 90).start, "2026-12-08T05:30:00.000Z");
 console.log("selftest: all pre-flight verdicts as expected");

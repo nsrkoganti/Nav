@@ -12,3 +12,4 @@ export const Registry = dynamic(() => import("@/components/RegistryView").then((
 export const TechLog = dynamic(() => import("@/components/TechLogView").then((m) => m.TechLogView), { ssr: false, loading });
 export const Documents = dynamic(() => import("@/components/DocumentsView").then((m) => m.DocumentsView), { ssr: false, loading });
 export const Missions = dynamic(() => import("@/components/MissionsView").then((m) => m.MissionsView), { ssr: false, loading });
+export const Ops = dynamic(() => import("@/components/OpsView").then((m) => m.OpsView), { ssr: false, loading });

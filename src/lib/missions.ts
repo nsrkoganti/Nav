@@ -1,5 +1,5 @@
 import { sampleNotams } from "./airspace";
-import { checkFlight, type CheckResult } from "./check";
+import { checkFlight, type CheckResult, type Weather } from "./check";
 import { airworthiness, paperwork, requiredReading, type Aircraft, type Pilot, type Registry } from "./registry";
 
 export type MissionKind = "survey" | "spraying" | "inspection" | "delivery";
@@ -23,8 +23,8 @@ export type Mission = {
   aircraftId?: string;
 };
 
-const endOf = (m: Mission) => new Date(new Date(m.start).getTime() + m.minutes * 60_000);
-const overlaps = (a: Mission, b: Mission) => new Date(a.start) < endOf(b) && new Date(b.start) < endOf(a);
+export const missionEnd = (m: Mission) => new Date(new Date(m.start).getTime() + m.minutes * 60_000);
+const overlaps = (a: Mission, b: Mission) => new Date(a.start) < missionEnd(b) && new Date(b.start) < missionEnd(a);
 
 /** Why this pilot and aircraft cannot take the mission; empty when they can. */
 export function crewProblems(reg: Registry, m: Mission, p: Pilot, a: Aircraft): string[] {
@@ -50,12 +50,12 @@ export function crewOptions(reg: Registry, m: Mission) {
     .sort((x, y) => x.problems.length - y.problems.length);
 }
 
-/** The pre-flight check for the mission with its assigned crew. Weather is left to the day itself. */
-export function missionCheck(reg: Registry, m: Mission): CheckResult {
+/** The pre-flight check for the mission with its assigned crew; without a forecast, weather is left to the day. */
+export function missionCheck(reg: Registry, m: Mission, weather: Weather | null = null): CheckResult {
   const p = reg.pilots.find((x) => x.id === m.pilotId);
   const a = reg.aircraft.find((x) => x.id === m.aircraftId);
   const start = new Date(m.start);
   const crew = p && a ? paperwork(p, a, start) : { category: "micro" as const, uin: true, rpc: true, insurance: true };
   const extra = p && a ? [...airworthiness(a, reg.defects), requiredReading(p, reg.docs)] : [];
-  return checkFlight({ at: [m.lng, m.lat], altitudeFt: m.altitudeFt, start, end: endOf(m), ...crew }, sampleNotams(), null, extra);
+  return checkFlight({ at: [m.lng, m.lat], altitudeFt: m.altitudeFt, start, end: missionEnd(m), ...crew }, sampleNotams(), weather, extra);
 }
