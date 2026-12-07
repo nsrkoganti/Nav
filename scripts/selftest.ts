@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { checkFlight, type Flight } from "../src/lib/check";
 import { sampleNotams } from "../src/lib/airspace";
-import { airworthiness, paperwork, pilotFindings, type Aircraft, type Defect, type Pilot, recordSortie, type Registry } from "../src/lib/registry";
+import { airworthiness, paperwork, pilotFindings, type Aircraft, type Defect, type Doc, type Pilot, recordSortie, requiredReading, unread, type Registry } from "../src/lib/registry";
 
 const now = new Date();
 const base: Omit<Flight, "at"> = { altitudeFt: 120, start: now, end: new Date(now.getTime() + 3600_000), category: "micro", uin: true, rpc: true, insurance: true };
@@ -32,10 +32,10 @@ assert.equal(fromRecords(pilot, { ...craft, category: "small" }), "no-fly", "RPC
 assert.equal(fromRecords(pilot, { ...craft, hours: 50 }), "no-fly", "service overdue");
 assert.equal(fromRecords(pilot, { ...craft, batteryCycles: 295 }), "go", "battery near limit only warns");
 assert.equal(paperwork(pilot, { ...craft, insuranceUntil: "2026-12-07" }, on).insurance, true, "insurance valid through its last day");
-assert.equal(pilotFindings({ ...pilot, rpcUntil: "2026-12-20" }, on)[0].status, "warn", "RPC expiring within 30 days");
+assert.equal(pilotFindings({ ...pilot, rpcUntil: "2026-12-20" }, [], on)[0].status, "warn", "RPC expiring within 30 days");
 
 // Tech log: sorties add hours and cycles; defects ground or warn
-const reg: Registry = { pilots: [pilot], aircraft: [craft], sorties: [], defects: [] };
+const reg: Registry = { pilots: [pilot], aircraft: [craft], sorties: [], defects: [], docs: [] };
 const flown = recordSortie(reg, { id: "s", aircraftId: "a", pilotId: "p", takeoff: "2026-12-07T09:00:00Z", landing: "2026-12-07T09:45:00Z", batteries: 2, notes: "" });
 assert.equal(flown.aircraft[0].hours, 10.8, "45 min adds 0.75 h, rounded to 0.1");
 assert.equal(flown.aircraft[0].batteryCycles, 12, "two batteries used");
@@ -45,4 +45,13 @@ assert.equal(fromRecords(pilot, craft, [defect(true)]), "no-fly", "open groundin
 assert.equal(fromRecords(pilot, craft, [defect(false)]), "go", "open minor defect only warns");
 assert.equal(fromRecords(pilot, craft, [defect(true, "2026-12-07T12:00:00Z")]), "go", "closed defect no longer grounds");
 assert.equal(fromRecords(pilot, craft, [{ ...defect(true), aircraftId: "other" }]), "go", "defect on another aircraft");
+
+// Documents: a new version needs a fresh acknowledgement
+const manual: Doc = { id: "m", title: "Ops manual", kind: "manual", reference: "", version: "3", validUntil: "", mustRead: true, acks: [{ pilotId: "p", version: "3", at: "" }] };
+assert.equal(unread(pilot, [manual]).length, 0, "current version acknowledged");
+assert.equal(unread(pilot, [{ ...manual, version: "4" }]).length, 1, "new version not yet acknowledged");
+assert.equal(unread(pilot, [{ ...manual, version: "4", mustRead: false }]).length, 0, "optional document");
+const withReading = checkFlight({ ...base, at: [79.0, 15.0], ...paperwork(pilot, craft, on) }, notams, calm, [requiredReading(pilot, [{ ...manual, version: "4" }])]);
+assert.equal(withReading.verdict, "go", "unread manual warns but does not block");
+assert.equal(withReading.items.find((i) => i.id === "read")?.status, "warn", "unread manual shows as a warning");
 console.log("selftest: all pre-flight verdicts as expected");

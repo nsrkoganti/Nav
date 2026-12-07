@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/fleet", label: "Fleet" },
   { href: "/registry", label: "Registry" },
   { href: "/techlog", label: "Tech log" },
+  { href: "/documents", label: "Documents" },
 ];
 
 /** Local time in India, the way an ops room shows it. */

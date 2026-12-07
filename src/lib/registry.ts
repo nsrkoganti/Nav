@@ -42,7 +42,27 @@ export type Defect = {
   action?: string; // what was done to close it
 };
 
-export type Registry = { pilots: Pilot[]; aircraft: Aircraft[]; sorties: Sortie[]; defects: Defect[] };
+export type DocKind = "manual" | "procedure" | "permission" | "policy" | "certificate";
+export const DOC_KINDS: { id: DocKind; label: string }[] = [
+  { id: "manual", label: "Operations manual" },
+  { id: "procedure", label: "Procedure (SOP)" },
+  { id: "permission", label: "DigitalSky permission" },
+  { id: "policy", label: "Insurance policy" },
+  { id: "certificate", label: "Certificate" },
+];
+
+export type Doc = {
+  id: string;
+  title: string;
+  kind: DocKind;
+  reference: string;
+  version: string;
+  validUntil: string; // YYYY-MM-DD, empty if it does not expire
+  mustRead: boolean; // every pilot has to acknowledge the current version
+  acks: { pilotId: string; version: string; at: string }[];
+};
+
+export type Registry = { pilots: Pilot[]; aircraft: Aircraft[]; sorties: Sortie[]; defects: Defect[]; docs: Doc[] };
 
 export type Finding = { status: Status; detail: string };
 
@@ -60,10 +80,22 @@ function expiry(what: string, until: string, on: Date): Finding {
   return { status: "pass", detail: `${what} valid until ${until}.` };
 }
 
-export function pilotFindings(p: Pilot, on: Date): Finding[] {
-  if (!p.rpcNumber) return [{ status: "fail", detail: "No remote pilot certificate (RPC)." }];
-  return [expiry(`RPC ${p.rpcNumber}`, p.rpcUntil, on)];
+export function pilotFindings(p: Pilot, docs: Doc[], on: Date): Finding[] {
+  const rpc: Finding = p.rpcNumber ? expiry(`RPC ${p.rpcNumber}`, p.rpcUntil, on) : { status: "fail", detail: "No remote pilot certificate (RPC)." };
+  return [rpc, requiredReading(p, docs)];
 }
+
+/** Must-read documents whose current version this pilot has not acknowledged. */
+export const unread = (p: Pilot, docs: Doc[]) => docs.filter((d) => d.mustRead && !d.acks.some((a) => a.pilotId === p.id && a.version === d.version));
+
+export function requiredReading(p: Pilot, docs: Doc[]): CheckItem {
+  const left = unread(p, docs);
+  return left.length
+    ? { id: "read", label: `Required reading · ${p.name}`, status: "warn", detail: `Not yet acknowledged: ${left.map((d) => `${d.title} v${d.version}`).join("; ")}.` }
+    : { id: "read", label: `Required reading · ${p.name}`, status: "pass", detail: "All required documents acknowledged." };
+}
+
+export const docFinding = (d: Doc, on: Date): Finding => (d.validUntil ? expiry(d.title, d.validUntil, on) : { status: "pass", detail: "Does not expire." });
 
 export function aircraftFindings(a: Aircraft, defects: Defect[], on: Date): Finding[] {
   const out: Finding[] = [];
@@ -134,7 +166,7 @@ export function loadRegistry(): Registry {
   const raw = localStorage.getItem(STORE);
   if (!raw) return SAMPLE;
   // Registries saved before the tech log existed have no sorties or defects.
-  return { sorties: [], defects: [], ...JSON.parse(raw) };
+  return { sorties: [], defects: [], docs: [], ...JSON.parse(raw) };
 }
 
 export function saveRegistry(r: Registry) {
@@ -143,6 +175,12 @@ export function saveRegistry(r: Registry) {
 
 const SAMPLE: Registry = {
   sorties: [],
+  docs: [
+    { id: "doc1", title: "Operations Manual", kind: "manual", reference: "NAV-OM", version: "3", validUntil: "", mustRead: true, acks: [{ pilotId: "p1", version: "3", at: "2026-11-02T10:00:00+05:30" }] },
+    { id: "doc2", title: "Agri spraying SOP", kind: "procedure", reference: "NAV-SOP-04", version: "2", validUntil: "", mustRead: true, acks: [] },
+    { id: "doc3", title: "Orvakal corridor permission", kind: "permission", reference: "DS-PA-2026-1187", version: "1", validUntil: "2026-12-31", mustRead: false, acks: [] },
+    { id: "doc4", title: "Fleet third-party liability", kind: "policy", reference: "TPL-88214", version: "1", validUntil: "2027-09-30", mustRead: false, acks: [] },
+  ],
   defects: [{ id: "d1", aircraftId: "a2", reported: "2026-12-05T09:30:00+05:30", text: "Left spray nozzle drips after shut-off", grounding: false }],
   pilots: [
     { id: "p1", name: "K. Lakshmi", rpcNumber: "RPC-AP-0412", rpcUntil: "2034-03-31", categories: ["nano", "micro", "small"] },

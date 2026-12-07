@@ -6,7 +6,7 @@ import { CheckList, DEFAULT_SETTINGS, SettingsFields, VerdictBadge, VerdictBlock
 import { DRONE_CITY, sampleNotams } from "@/lib/airspace";
 import { checkFlight, fetchWeather, type CheckResult } from "@/lib/check";
 import { toLocalInput } from "@/lib/time";
-import { airworthiness, loadRegistry, paperwork, type Registry } from "@/lib/registry";
+import { airworthiness, loadRegistry, paperwork, requiredReading, type Registry } from "@/lib/registry";
 
 type LoggedFlight = {
   id: string;
@@ -42,7 +42,7 @@ export function FlightsView() {
   const [result, setResult] = useState<CheckResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<LoggedFlight[]>([]);
-  const [reg, setReg] = useState<Registry>({ pilots: [], aircraft: [], sorties: [], defects: [] });
+  const [reg, setReg] = useState<Registry>({ pilots: [], aircraft: [], sorties: [], defects: [], docs: [] });
   const [pilotId, setPilotId] = useState("");
   const [aircraftId, setAircraftId] = useState("");
   const pilot = reg.pilots.find((p) => p.id === pilotId);
@@ -79,7 +79,7 @@ export function FlightsView() {
     const to = new Date(from.getTime() + minutes * 60_000);
     const weather = await fetchWeather([lng, lat], from);
     const used = pilot && craft ? { ...settings, ...paperwork(pilot, craft, from) } : settings;
-    const r = checkFlight({ at: [lng, lat], start: from, end: to, ...used }, sampleNotams(), weather, craft && pilot ? airworthiness(craft, reg.defects) : []);
+    const r = checkFlight({ at: [lng, lat], start: from, end: to, ...used }, sampleNotams(), weather, craft && pilot ? [...airworthiness(craft, reg.defects), requiredReading(pilot, reg.docs)] : []);
     setResult(r);
     setBusy(false);
     const entry = { id: crypto.randomUUID(), name, lat, lng, start: from.toISOString(), minutes, settings: used, pilot: pilot?.name, aircraft: craft?.name, result: r, checkedAt: new Date().toISOString() };

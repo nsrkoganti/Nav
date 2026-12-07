@@ -26,6 +26,9 @@ Full module plan (an airline-style operations suite like ARMS, for low altitude)
 | `/airspace` | Map of AP with yellow/red zones, NOTAM areas and airports. Click a spot for a *Can I fly here?* check: zones, NOTAMs, UIN, pilot certificate, insurance, live weather, daylight |
 | `/flights` | Plan a flight for a time and place, check it against the forecast for that hour, keep a logbook (stored in the browser), export CSV |
 | `/fleet` | Simulated fleet of five drones on AP missions, with conflict, geofence, airport and battery alerts |
+| `/registry` | Pilots (RPC, expiry, categories) and aircraft (UIN, insurance, hours, service, battery cycles). Flights pick a pilot and aircraft, and the check uses these records |
+| `/techlog` | After each flight: record take-off, landing and battery cycles (added to the aircraft), report defects; a grounding defect fails the check until closed |
+| `/documents` | Operations manual, SOPs, DigitalSky permissions, policies with versions and expiry; pilots acknowledge required reading, and the check flags anyone behind |
 
 ## Rules modelled (simplified from the Drone Rules 2021, as amended)
 

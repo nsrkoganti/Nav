@@ -5,10 +5,13 @@ import { STATUS } from "@/components/CheckPanel";
 import { CATEGORIES, type Category } from "@/lib/check";
 import { aircraftFindings, loadRegistry, pilotFindings, saveRegistry, worst, type Aircraft, type Finding, type Pilot, type Registry } from "@/lib/registry";
 
-const input = "mt-1.5 h-10 w-full border border-hair bg-paper px-3 font-sans text-[14px] text-ink";
-const label = "block font-mono text-[10.5px] text-muted";
+/** Replace the item with the same id, or add it at the end. */
+export const upsert = <T extends { id: string }>(list: T[], item: T) => (list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item]);
 
-function Findings({ findings }: { findings: Finding[] }) {
+export const input = "mt-1.5 h-10 w-full border border-hair bg-paper px-3 font-sans text-[14px] text-ink";
+export const label = "block font-mono text-[10.5px] text-muted";
+
+export function Findings({ findings }: { findings: Finding[] }) {
   const s = STATUS[worst(findings)];
   return (
     <div>
@@ -23,7 +26,7 @@ function Findings({ findings }: { findings: Finding[] }) {
 }
 
 /** Read a submitted form: text fields trimmed, plus the raw FormData for multi-value fields. */
-const read = (e: FormEvent<HTMLFormElement>) => {
+export const read = (e: FormEvent<HTMLFormElement>) => {
   const d = new FormData(e.currentTarget);
   return { d, f: (k: string) => String(d.get(k) ?? "").trim() };
 };
@@ -38,7 +41,6 @@ export function RegistryView() {
     setReg(next);
     saveRegistry(next);
   };
-  const upsert = <T extends { id: string }>(list: T[], item: T) => (list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item]);
 
   const submitPilot = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -126,7 +128,7 @@ export function RegistryView() {
                     </td>
                     <td className="py-3 pr-4 font-mono text-[12px] uppercase text-graphite">{p.categories.join(" · ") || "—"}</td>
                     <td className="py-3 pr-4">
-                      <Findings findings={pilotFindings(p, today)} />
+                      <Findings findings={pilotFindings(p, reg.docs, today)} />
                     </td>
                     {actions(
                       () => setEditPilot(p),
@@ -276,7 +278,7 @@ export function RegistryView() {
   );
 }
 
-function Buttons({ editing, onCancel }: { editing: boolean; onCancel: () => void }) {
+export function Buttons({ editing, onCancel }: { editing: boolean; onCancel: () => void }) {
   return (
     <div className="flex items-center gap-5">
       <button type="submit" className="inline-flex h-11 flex-1 items-center justify-center bg-ink text-[14px] font-medium text-paper transition-colors hover:bg-signal">
