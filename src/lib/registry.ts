@@ -1,4 +1,5 @@
 import type { Category, CheckItem, Status } from "./check";
+import type { Mission } from "./missions";
 
 export type Pilot = {
   id: string;
@@ -30,6 +31,7 @@ export type Sortie = {
   landing: string; // ISO
   batteries: number; // battery cycles used
   notes: string;
+  missionId?: string;
 };
 
 export type Defect = {
@@ -62,7 +64,7 @@ export type Doc = {
   acks: { pilotId: string; version: string; at: string }[];
 };
 
-export type Registry = { pilots: Pilot[]; aircraft: Aircraft[]; sorties: Sortie[]; defects: Defect[]; docs: Doc[] };
+export type Registry = { pilots: Pilot[]; aircraft: Aircraft[]; sorties: Sortie[]; defects: Defect[]; docs: Doc[]; missions: Mission[] };
 
 export type Finding = { status: Status; detail: string };
 
@@ -148,7 +150,7 @@ export function paperwork(p: Pilot, a: Aircraft, on: Date) {
 /** Flight time of a sortie in hours. */
 export const sortieHours = (s: Sortie) => (new Date(s.landing).getTime() - new Date(s.takeoff).getTime()) / 3_600_000;
 
-/** Enter a flown sortie: it goes in the log and adds its hours and battery cycles to the aircraft. */
+/** Enter a flown sortie: it goes in the log, adds its hours and battery cycles to the aircraft, and closes its mission. */
 export function recordSortie(r: Registry, s: Sortie): Registry {
   const h = sortieHours(s);
   return {
@@ -157,24 +159,39 @@ export function recordSortie(r: Registry, s: Sortie): Registry {
     aircraft: r.aircraft.map((a) =>
       a.id === s.aircraftId ? { ...a, hours: Math.round((a.hours + h) * 10) / 10, batteryCycles: a.batteryCycles + s.batteries } : a,
     ),
+    missions: r.missions.map((m) => (m.id === s.missionId ? { ...m, status: "flown" } : m)),
   };
 }
+
+export const EMPTY_REGISTRY: Registry = { pilots: [], aircraft: [], sorties: [], defects: [], docs: [], missions: [] };
 
 const STORE = "nav-registry";
 
 export function loadRegistry(): Registry {
   const raw = localStorage.getItem(STORE);
   if (!raw) return SAMPLE;
-  // Registries saved before the tech log existed have no sorties or defects.
-  return { sorties: [], defects: [], docs: [], ...JSON.parse(raw) };
+  // Registries saved by earlier versions lack the newer lists.
+  return { ...EMPTY_REGISTRY, ...JSON.parse(raw) };
 }
 
 export function saveRegistry(r: Registry) {
   localStorage.setItem(STORE, JSON.stringify(r));
 }
 
+/** Sample missions start tomorrow and the day after, so they are always in the future. */
+const inDays = (days: number, hour: number) => {
+  const d = new Date(Date.now() + days * 86_400_000);
+  d.setHours(hour, 0, 0, 0);
+  return d.toISOString();
+};
+
 const SAMPLE: Registry = {
   sorties: [],
+  missions: [
+    { id: "m1", client: "AP Agri Dept, Kurnool", kind: "spraying", lat: 15.83, lng: 78.05, start: inDays(1, 7), minutes: 90, altitudeFt: 30, notes: "Groundnut, 40 acres", status: "scheduled", pilotId: "p1", aircraftId: "a2" },
+    { id: "m2", client: "APSPDCL", kind: "inspection", lat: 15.69, lng: 78.14, start: inDays(1, 10), minutes: 45, altitudeFt: 150, notes: "33 kV line, Orvakal feeder", status: "requested" },
+    { id: "m3", client: "Vijayawada Municipal Corp.", kind: "survey", lat: 16.53, lng: 80.78, start: inDays(2, 9), minutes: 60, altitudeFt: 300, notes: "Drainage mapping near the airport", status: "requested" },
+  ],
   docs: [
     { id: "doc1", title: "Operations Manual", kind: "manual", reference: "NAV-OM", version: "3", validUntil: "", mustRead: true, acks: [{ pilotId: "p1", version: "3", at: "2026-11-02T10:00:00+05:30" }] },
     { id: "doc2", title: "Agri spraying SOP", kind: "procedure", reference: "NAV-SOP-04", version: "2", validUntil: "", mustRead: true, acks: [] },

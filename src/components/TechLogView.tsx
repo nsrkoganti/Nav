@@ -12,7 +12,14 @@ export function TechLogView() {
   const [reg, setReg] = useState<Registry>(loadRegistry);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState("");
+  // Arriving from a scheduled mission ("Record flight"): fill the form from it and close it on save.
+  const [mission, setMission] = useState(() => {
+    const id = new URLSearchParams(window.location.search).get("mission");
+    return reg.missions.find((m) => m.id === id && m.status === "scheduled");
+  });
   const now = new Date();
+  const takeoff = mission ? new Date(mission.start) : new Date(now.getTime() - 30 * 60_000);
+  const landing = mission ? new Date(takeoff.getTime() + mission.minutes * 60_000) : now;
 
   const save = (next: Registry) => {
     setReg(next);
@@ -34,6 +41,7 @@ export function TechLogView() {
       landing: new Date(f("landing")).toISOString(),
       batteries: Number(f("batteries")),
       notes: f("notes"),
+      missionId: mission?.id,
     };
     if (sortieHours(sortie) <= 0) {
       setError("Landing must be after take-off.");
@@ -46,8 +54,9 @@ export function TechLogView() {
     }
     save(next);
     setError("");
-    setSaved(`Logged ${Math.round(sortieHours(sortie) * 60)} min on ${aircraftName(sortie.aircraftId)}.`);
+    setSaved(`Logged ${Math.round(sortieHours(sortie) * 60)} min on ${aircraftName(sortie.aircraftId)}${mission ? `; mission for ${mission.client} closed` : ""}.`);
     e.currentTarget.reset();
+    setMission(undefined);
   };
 
   const close = (e: FormEvent<HTMLFormElement>, id: string) => {
@@ -78,12 +87,17 @@ export function TechLogView() {
 
       <div className="grid gap-10 py-10 lg:grid-cols-12">
         {/* Entry form: built to be filled in on a phone in the field */}
-        <form onSubmit={submit} className="space-y-4 lg:col-span-5">
+        <form key={mission?.id ?? "free"} onSubmit={submit} className="space-y-4 lg:col-span-5">
           <h2 className="font-mono text-[10.5px] text-muted">RECORD A FLIGHT</h2>
+          {mission && (
+            <p className="border-l-2 border-signal pl-3 text-[14px]">
+              Mission for <span className="font-medium">{mission.client}</span>, <span className="capitalize">{mission.kind}</span>. It is marked flown when you record this.
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <label className={label}>
               AIRCRAFT
-              <select name="aircraft" required className={input}>
+              <select name="aircraft" required defaultValue={mission?.aircraftId} className={input}>
                 {reg.aircraft.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}
@@ -93,7 +107,7 @@ export function TechLogView() {
             </label>
             <label className={label}>
               PILOT
-              <select name="pilot" required className={input}>
+              <select name="pilot" required defaultValue={mission?.pilotId} className={input}>
                 {reg.pilots.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -103,11 +117,11 @@ export function TechLogView() {
             </label>
             <label className={label}>
               TAKE-OFF
-              <input name="takeoff" type="datetime-local" required defaultValue={toLocalInput(new Date(now.getTime() - 30 * 60_000))} className={`${input} tabular`} />
+              <input name="takeoff" type="datetime-local" required defaultValue={toLocalInput(takeoff)} className={`${input} tabular`} />
             </label>
             <label className={label}>
               LANDING
-              <input name="landing" type="datetime-local" required defaultValue={toLocalInput(now)} className={`${input} tabular`} />
+              <input name="landing" type="datetime-local" required defaultValue={toLocalInput(landing)} className={`${input} tabular`} />
             </label>
           </div>
           <label className={label}>
@@ -116,7 +130,7 @@ export function TechLogView() {
           </label>
           <label className={label}>
             NOTES
-            <input name="notes" placeholder="Area covered, payload, anything unusual" className={input} />
+            <input name="notes" placeholder="Area covered, payload, anything unusual" defaultValue={mission ? [mission.client, mission.notes].filter(Boolean).join(": ") : undefined} className={input} />
           </label>
           <fieldset className="space-y-3 border-t border-hair pt-4">
             <legend className="font-mono text-[10.5px] text-muted">DEFECT FOUND (OPTIONAL)</legend>

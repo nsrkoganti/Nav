@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { checkFlight, type Flight } from "../src/lib/check";
 import { sampleNotams } from "../src/lib/airspace";
-import { airworthiness, paperwork, pilotFindings, type Aircraft, type Defect, type Doc, type Pilot, recordSortie, requiredReading, unread, type Registry } from "../src/lib/registry";
+import { crewOptions, crewProblems, missionCheck, type Mission } from "../src/lib/missions";
+import { airworthiness, EMPTY_REGISTRY, paperwork, pilotFindings, type Aircraft, type Defect, type Doc, type Pilot, recordSortie, requiredReading, unread, type Registry } from "../src/lib/registry";
 
 const now = new Date();
 const base: Omit<Flight, "at"> = { altitudeFt: 120, start: now, end: new Date(now.getTime() + 3600_000), category: "micro", uin: true, rpc: true, insurance: true };
@@ -35,7 +36,7 @@ assert.equal(paperwork(pilot, { ...craft, insuranceUntil: "2026-12-07" }, on).in
 assert.equal(pilotFindings({ ...pilot, rpcUntil: "2026-12-20" }, [], on)[0].status, "warn", "RPC expiring within 30 days");
 
 // Tech log: sorties add hours and cycles; defects ground or warn
-const reg: Registry = { pilots: [pilot], aircraft: [craft], sorties: [], defects: [], docs: [] };
+const reg: Registry = { ...EMPTY_REGISTRY, pilots: [pilot], aircraft: [craft] };
 const flown = recordSortie(reg, { id: "s", aircraftId: "a", pilotId: "p", takeoff: "2026-12-07T09:00:00Z", landing: "2026-12-07T09:45:00Z", batteries: 2, notes: "" });
 assert.equal(flown.aircraft[0].hours, 10.8, "45 min adds 0.75 h, rounded to 0.1");
 assert.equal(flown.aircraft[0].batteryCycles, 12, "two batteries used");
@@ -54,4 +55,21 @@ assert.equal(unread(pilot, [{ ...manual, version: "4", mustRead: false }]).lengt
 const withReading = checkFlight({ ...base, at: [79.0, 15.0], ...paperwork(pilot, craft, on) }, notams, calm, [requiredReading(pilot, [{ ...manual, version: "4" }])]);
 assert.equal(withReading.verdict, "go", "unread manual warns but does not block");
 assert.equal(withReading.items.find((i) => i.id === "read")?.status, "warn", "unread manual shows as a warning");
+
+// Missions: eligibility, clashes, and the tech log closing a mission
+const mission: Mission = { id: "m", client: "C", kind: "survey", lat: 15.0, lng: 79.0, start: "2026-12-08T04:00:00Z", minutes: 60, altitudeFt: 120, notes: "", status: "requested" };
+const big: Aircraft = { ...craft, id: "b", name: "B", category: "small" };
+const fleet: Registry = { ...EMPTY_REGISTRY, pilots: [pilot], aircraft: [craft, big], missions: [mission] };
+assert.deepEqual(crewProblems(fleet, mission, pilot, craft), [], "eligible pair");
+assert.match(crewProblems(fleet, mission, pilot, big)[0], /does not cover small/, "RPC category mismatch");
+assert.equal(crewOptions(fleet, mission)[0].aircraft.id, "a", "eligible pair listed first");
+const busy: Mission = { ...mission, id: "other", client: "Other", start: "2026-12-08T04:30:00Z", status: "scheduled", pilotId: "p", aircraftId: "b" };
+const booked = { ...fleet, missions: [mission, busy] };
+assert.match(crewProblems(booked, mission, pilot, craft).join(), /P is flying for Other/, "pilot busy at the same time");
+assert.deepEqual(crewProblems({ ...booked, missions: [mission, { ...busy, start: "2026-12-08T05:00:00Z" }] }, mission, pilot, craft), [], "back-to-back missions do not clash");
+assert.deepEqual(crewProblems({ ...booked, missions: [mission, { ...busy, status: "cancelled" }] }, mission, pilot, craft), [], "cancelled missions do not clash");
+assert.equal(missionCheck({ ...fleet, missions: [] }, { ...mission, pilotId: "p", aircraftId: "a" }).verdict, "go", "mission check with crew");
+assert.equal(missionCheck(fleet, { ...mission, lat: 13.7199, lng: 80.2304 }).verdict, "no-fly", "mission inside a red zone");
+const done = recordSortie({ ...fleet, missions: [{ ...mission, status: "scheduled" }] }, { id: "s2", aircraftId: "a", pilotId: "p", takeoff: "2026-12-08T04:00:00Z", landing: "2026-12-08T04:50:00Z", batteries: 1, notes: "", missionId: "m" });
+assert.equal(done.missions[0].status, "flown", "tech log entry closes the mission");
 console.log("selftest: all pre-flight verdicts as expected");

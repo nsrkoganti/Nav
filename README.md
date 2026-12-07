@@ -29,6 +29,7 @@ Full module plan (an airline-style operations suite like ARMS, for low altitude)
 | `/registry` | Pilots (RPC, expiry, categories) and aircraft (UIN, insurance, hours, service, battery cycles). Flights pick a pilot and aircraft, and the check uses these records |
 | `/techlog` | After each flight: record take-off, landing and battery cycles (added to the aircraft), report defects; a grounding defect fails the check until closed |
 | `/documents` | Operations manual, SOPs, DigitalSky permissions, policies with versions and expiry; pilots acknowledge required reading, and the check flags anyone behind |
+| `/missions` | Client jobs (survey, spraying, inspection, delivery) checked against the airspace, assigned to a pilot and aircraft that are legal and free at that time; recording the flight in the tech log closes the mission |
 
 ## Rules modelled (simplified from the Drone Rules 2021, as amended)
 

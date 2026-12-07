@@ -6,7 +6,7 @@ import { CheckList, DEFAULT_SETTINGS, SettingsFields, VerdictBadge, VerdictBlock
 import { DRONE_CITY, sampleNotams } from "@/lib/airspace";
 import { checkFlight, fetchWeather, type CheckResult } from "@/lib/check";
 import { toLocalInput } from "@/lib/time";
-import { airworthiness, loadRegistry, paperwork, requiredReading, type Registry } from "@/lib/registry";
+import { airworthiness, EMPTY_REGISTRY, loadRegistry, paperwork, requiredReading, type Registry } from "@/lib/registry";
 
 type LoggedFlight = {
   id: string;
@@ -42,7 +42,7 @@ export function FlightsView() {
   const [result, setResult] = useState<CheckResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<LoggedFlight[]>([]);
-  const [reg, setReg] = useState<Registry>({ pilots: [], aircraft: [], sorties: [], defects: [], docs: [] });
+  const [reg, setReg] = useState<Registry>(EMPTY_REGISTRY);
   const [pilotId, setPilotId] = useState("");
   const [aircraftId, setAircraftId] = useState("");
   const pilot = reg.pilots.find((p) => p.id === pilotId);
