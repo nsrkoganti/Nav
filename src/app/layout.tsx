@@ -8,8 +8,8 @@ const plex = IBM_Plex_Sans({ variable: "--font-plex", subsets: ["latin"], weight
 const plexMono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"], weight: ["400", "500"] });
 
 export const metadata: Metadata = {
-  title: "Nav · Low-altitude operations, Andhra Pradesh",
-  description: "One pre-flight check across zones, NOTAMs, paperwork and weather, a flight log and a live fleet view for drone operators in Andhra Pradesh. Prototype.",
+  title: "Nav · Low-altitude operations, India",
+  description: "One pre-flight check across zones, NOTAMs, paperwork and weather, a flight log and a live fleet view for drone operators across India, starting in Andhra Pradesh. Prototype.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

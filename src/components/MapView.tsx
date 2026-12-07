@@ -3,19 +3,21 @@
 import { useEffect, useRef } from "react";
 import type { Map as MapLibreMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { AP_BOUNDS } from "@/lib/airspace";
+import { INDIA_BOUNDS, type LngLat } from "@/lib/airspace";
 
 type MapLib = typeof import("maplibre-gl");
 
-/** A quiet light basemap of Andhra Pradesh; onReady runs once the style has loaded. */
+/** A quiet light basemap of India; onReady runs once the style has loaded. */
 export function MapView({
   onReady,
   className = "",
   interactive = true,
+  bounds = INDIA_BOUNDS,
 }: {
   onReady: (map: MapLibreMap, lib: MapLib) => void;
   className?: string;
   interactive?: boolean;
+  bounds?: [LngLat, LngLat];
 }) {
   const el = useRef<HTMLDivElement>(null);
   const ready = useRef(onReady);
@@ -31,7 +33,7 @@ export function MapView({
       map = new lib.Map({
         container: el.current,
         style: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
-        bounds: AP_BOUNDS,
+        bounds,
         fitBoundsOptions: { padding: 24 },
         attributionControl: { compact: true },
         interactive,
@@ -43,7 +45,7 @@ export function MapView({
       cancelled = true;
       map?.remove();
     };
-  }, [interactive]);
+  }, [interactive, bounds]);
 
   return <div ref={el} className={`h-full w-full ${className}`} />;
 }

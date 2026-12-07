@@ -124,7 +124,7 @@ export function AirspaceView() {
 
         <section className="mt-10">
           <h2 className="flex items-baseline justify-between font-mono text-[10.5px] text-muted">
-            <span>ACTIVE NOTAMS · ANDHRA PRADESH</span>
+            <span>ACTIVE NOTAMS · INDIA</span>
             <span className="text-ink">{String(activeNotams.length).padStart(2, "0")}</span>
           </h2>
           <ul className="mt-3 border-t border-hair">

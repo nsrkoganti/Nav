@@ -11,7 +11,7 @@ const CAPABILITIES = [
   {
     n: "01",
     title: "Pre-flight check",
-    body: "Pick a point anywhere in the state. Nav answers go, needs permission or no fly, and shows every reason: zone, NOTAM, registration, pilot certificate, insurance, wind, rain, daylight.",
+    body: "Pick a point anywhere in India. Nav answers go, needs permission or no fly, and shows every reason: zone, NOTAM, registration, pilot certificate, insurance, wind, rain, daylight.",
     href: "/airspace",
   },
   {
@@ -32,7 +32,7 @@ const AUTHORITIES = [
   ["DGCA · DigitalSky", "Flight permissions; green, yellow and red airspace"],
   ["DGCA · eGCA", "Drone registration (UIN), remote pilot certificates"],
   ["AAI", "NOTAMs; the planned national drone traffic system"],
-  ["APDC", "Andhra Pradesh Drones Corporation, nodal agency for the state"],
+  ["APDC", "Andhra Pradesh Drones Corporation, partner for the launch state"],
 ];
 
 const PHASES = [
@@ -48,7 +48,9 @@ export default function Overview() {
       {/* Headline */}
       <section className="grid gap-10 border-b border-hair pb-14 pt-14 sm:pt-20 lg:grid-cols-12">
         <p className="font-mono text-[11px] leading-relaxed text-muted lg:col-span-3">
-          NAV / ANDHRA PRADESH
+          NAV / INDIA
+          <br />
+          LAUNCH STATE: ANDHRA PRADESH
           <br />
           LOW-ALTITUDE OPERATIONS
           <br />
@@ -62,7 +64,7 @@ export default function Overview() {
           </h1>
           <div className="mt-10 grid gap-8 sm:grid-cols-[1fr_auto] sm:items-end">
             <p className="max-w-xl text-[17px] leading-relaxed text-graphite">
-              Nav is the operating layer for low-altitude aviation in Andhra Pradesh, drones today and passenger air taxis next: one check across zones, NOTAMs, paperwork and weather before every flight, a log that holds up to inspection, and every aircraft of a fleet on one display.
+              Nav is the operating layer for low-altitude aviation in India, starting in Andhra Pradesh, drones today and passenger air taxis next: one check across zones, NOTAMs, paperwork and weather before every flight, a log that holds up to inspection, and every aircraft of a fleet on one display.
             </p>
             <div className="flex items-center gap-6">
               <Link href="/airspace" className="inline-flex h-12 items-center gap-3 bg-ink px-6 text-[14px] font-medium text-paper transition-colors hover:bg-signal">
@@ -76,17 +78,17 @@ export default function Overview() {
         </div>
       </section>
 
-      {/* Map plate: on the same grid as the headline, so Andhra Pradesh sits in the frame */}
+      {/* Map plate: on the same grid as the headline */}
       <section className="grid gap-8 border-b border-hair py-10 lg:grid-cols-12">
         <div className="font-mono text-[11px] leading-relaxed text-muted lg:col-span-3">
           <p>PLATE 01</p>
-          <p className="mt-3 max-w-[16rem]">Airspace of Andhra Pradesh: six airports, yellow zones around them, red zones and active NOTAM areas. Sample data until the DGCA and AAI feeds are connected.</p>
+          <p className="mt-3 max-w-[16rem]">Airspace of India: 319 airports and airstrips with the yellow zones around them, red zones and active NOTAM areas. Airports from OurAirports; zones and NOTAMs are sample data until the DGCA and AAI feeds are connected.</p>
         </div>
       <div className="relative h-[60vh] min-h-[380px] overflow-hidden border border-hair bg-paper lg:col-span-9">
         <HeroMap />
-        <p className="pointer-events-none absolute left-3 top-3 bg-paper/95 px-2 py-1 font-mono text-[10.5px] ring-1 ring-hair">PLATE 01 · AP AIRSPACE · SAMPLE</p>
+        <p className="pointer-events-none absolute left-3 top-3 bg-paper/95 px-2 py-1 font-mono text-[10.5px] ring-1 ring-hair">PLATE 01 · INDIA AIRSPACE · SAMPLE ZONES</p>
         <p className="tabular pointer-events-none absolute bottom-3 right-3 hidden bg-paper/95 px-2 py-1 font-mono text-[10.5px] text-muted ring-1 ring-hair sm:block">
-          12.6°N – 19.2°N · 76.8°E – 84.8°E
+          6.7°N – 35.6°N · 68.1°E – 97.4°E
         </p>
         <div className="pointer-events-none absolute bottom-3 left-3 flex gap-3 bg-paper/95 px-2 py-1 font-mono text-[10.5px] ring-1 ring-hair">
           <span className="flex items-center gap-1.5"><span className="h-2 w-2 bg-nofly" />RED</span>

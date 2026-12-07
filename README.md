@@ -1,6 +1,6 @@
 # Nav
 
-Low-altitude operations for Andhra Pradesh: a prototype of a pre-flight check, flight log and
+Low-altitude operations for India, launching in Andhra Pradesh: a prototype of a pre-flight check, flight log and
 fleet view for drone operators, built on top of the official Indian systems. Longer term, the same
 airspace layer serves advanced air mobility: eVTOL air taxis carrying passengers.
 
@@ -23,7 +23,7 @@ Full module plan (an airline-style operations suite like ARMS, for low altitude)
 | Page | What it does |
 |---|---|
 | `/` Overview | What Nav is, the official sources it builds on, the roadmap |
-| `/airspace` | Map of AP with yellow/red zones, NOTAM areas and airports. Click a spot for a *Can I fly here?* check: zones, NOTAMs, UIN, pilot certificate, insurance, live weather, daylight |
+| `/airspace` | Map of India with 319 airports and airstrips, their yellow zones, sample red zones and NOTAM areas. Click a spot for a *Can I fly here?* check: zones, NOTAMs, UIN, pilot certificate, insurance, live weather, daylight |
 | `/flights` | Plan a flight for a time and place, check it against the forecast for that hour, keep a logbook (stored in the browser), export CSV |
 | `/fleet` | Simulated fleet of five drones on AP missions, with conflict, geofence, airport and battery alerts |
 | `/registry` | Pilots (RPC, expiry, categories) and aircraft (UIN, insurance, hours, service, battery cycles). Flights pick a pilot and aircraft, and the check uses these records |
@@ -39,7 +39,7 @@ Full module plan (an airline-style operations suite like ARMS, for low altitude)
 - Red zones: only with central government permission.
 - UIN and remote pilot certificate required except for nano drones flown non-commercially.
 
-The rules live in `src/lib/check.ts`; the sample airspace in `src/lib/airspace.ts`.
+The rules live in `src/lib/check.ts`; red zones and NOTAMs in `src/lib/airspace.ts`; airports in `src/lib/airportsIndia.ts` (generated, do not edit by hand).
 
 ## Run
 
@@ -53,7 +53,8 @@ npx tsx scripts/selftest.ts   # checks the pre-flight verdicts on known spots
 
 - Weather: [Open-Meteo](https://open-meteo.com) (free, no key).
 - Basemap: © OpenStreetMap contributors, © CARTO.
-- Zones and NOTAMs: sample data until a data agreement with DGCA (DigitalSky) and AAI exists.
+- Airports: [OurAirports](https://ourairports.com/data/) (public domain), every open large, medium and small airport in India, extracted Dec 2026.
+- Red zones and NOTAMs: sample data until a data agreement with DGCA (DigitalSky) and AAI exists.
 
 ## Next steps
 

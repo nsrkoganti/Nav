@@ -18,6 +18,11 @@ assert.equal(verdict([80.2304, 13.7199]), "no-fly", "inside the Sriharikota red 
 assert.equal(verdict([79.4192, 13.6288]), "no-fly", "inside the active VIP NOTAM");
 assert.equal(verdict([79.0, 15.0], { uin: false }), "no-fly", "unregistered micro drone");
 assert.equal(verdict([79.0, 15.0], { uin: false, rpc: false, category: "nano" }), "go", "nano drone without UIN/RPC");
+// National coverage
+assert.equal(verdict([77.1, 28.556]), "permission", "next to Delhi IGI airport");
+assert.equal(verdict([72.8678, 19.0896]), "permission", "next to Mumbai airport");
+assert.equal(verdict([77.2066, 28.6143]), "no-fly", "Central Vista red zone");
+assert.equal(verdict([72.0, 27.0]), "go", "open desert in Rajasthan");
 // 8–12 km from Vijayawada (16.5304, 80.7968) plus the 2 km perimeter: about 11 km east
 assert.equal(verdict([80.9, 16.5304], { altitudeFt: 150 }), "go", "8–12 km band at 150 ft");
 assert.equal(verdict([80.9, 16.5304], { altitudeFt: 300 }), "permission", "8–12 km band above 200 ft");

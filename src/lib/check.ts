@@ -84,7 +84,7 @@ export function checkFlight(f: Flight, notams: Notam[], weather: Weather | null,
   const nearest = AIRPORTS.map((a) => ({ a, km: Math.max(0, distanceKm(f.at, a.at) - RULES.perimeterKm) })).sort((x, y) => x.km - y.km)[0];
   let zone: CheckItem;
   if (nearest.km < RULES.yellowInnerKm) {
-    zone = { id: "zone", label: "Airspace zone", status: "warn", detail: `Yellow zone: ${nearest.km.toFixed(1)} km from ${nearest.a.name} airport. Needs ATC permission through DigitalSky.` };
+    zone = { id: "zone", label: "Airspace zone", status: "warn", detail: `Yellow zone: ${nearest.km.toFixed(1)} km from ${nearest.a.name} (${nearest.a.code}). Needs ATC permission through DigitalSky.` };
   } else if (nearest.km < RULES.yellowOuterKm) {
     zone =
       f.altitudeFt <= RULES.yellowOuterMaxFt

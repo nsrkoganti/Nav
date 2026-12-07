@@ -1,22 +1,16 @@
-// Airspace data for the Andhra Pradesh prototype.
+// Airspace data for India. Andhra Pradesh is the launch state, so most sample NOTAMs are there.
 //
-// IMPORTANT: everything here is SAMPLE data shaped like the real thing. Official zones come from the
-// DGCA airspace map (DigitalSky) and temporary restrictions from AAI NOTAMs. Until a data agreement
-// with DGCA/AAI exists, Nav must say so on every screen that shows this data.
+// Airports are real (OurAirports, see airportsIndia.ts). Red zones and NOTAMs are SAMPLE data shaped
+// like the real thing: official zones come from the DGCA airspace map (DigitalSky) and temporary
+// restrictions from AAI NOTAMs. Until a data agreement with DGCA/AAI exists, Nav must say so on
+// every screen that shows this data.
 
 export type LngLat = [number, number];
 
-export type Airport = { code: string; name: string; at: LngLat };
+export type Airport = { code: string; name: string; at: LngLat; size: "large" | "medium" | "small"; state: string };
 
-/** Airports in Andhra Pradesh (positions approximate). */
-export const AIRPORTS: Airport[] = [
-  { code: "VTZ", name: "Visakhapatnam", at: [83.2245, 17.7212] },
-  { code: "VGA", name: "Vijayawada (Gannavaram)", at: [80.7968, 16.5304] },
-  { code: "TIR", name: "Tirupati (Renigunta)", at: [79.5433, 13.6325] },
-  { code: "RJA", name: "Rajahmundry", at: [81.8182, 17.1104] },
-  { code: "CDP", name: "Kadapa", at: [78.7728, 14.51] },
-  { code: "KJB", name: "Kurnool (Orvakal)", at: [78.1617, 15.7175] },
-];
+import { AIRPORTS } from "./airportsIndia";
+export { AIRPORTS };
 
 /**
  * Drone Rules 2021 (as amended), simplified for the prototype:
@@ -38,6 +32,12 @@ export type RedZone = { id: string; name: string; at: LngLat; radiusKm: number; 
 
 /** Sample red zones (illustrative positions and sizes, not the official designations). */
 export const RED_ZONES: RedZone[] = [
+  { id: "R-CV", name: "Central Vista, New Delhi", at: [77.2066, 28.6143], radiusKm: 4, reason: "Government complex" },
+  { id: "R-BARC", name: "BARC Trombay, Mumbai", at: [72.9197, 19.0205], radiusKm: 3, reason: "Nuclear installation" },
+  { id: "R-TAPS", name: "Tarapur atomic power station", at: [72.6614, 19.8317], radiusKm: 5, reason: "Nuclear installation" },
+  { id: "R-MAPS", name: "Kalpakkam nuclear complex", at: [80.1744, 12.5583], radiusKm: 5, reason: "Nuclear installation" },
+  { id: "R-KKNPP", name: "Kudankulam nuclear plant", at: [77.7128, 8.1683], radiusKm: 5, reason: "Nuclear installation" },
+  { id: "R-VSSC", name: "Vikram Sarabhai Space Centre, Thumba", at: [76.8697, 8.5336], radiusKm: 3, reason: "Strategic installation" },
   { id: "R-SHAR", name: "Sriharikota launch centre", at: [80.2304, 13.7199], radiusKm: 12, reason: "Strategic installation" },
   { id: "R-ENC", name: "Visakhapatnam naval area", at: [83.2837, 17.6868], radiusKm: 4, reason: "Defence area" },
   { id: "R-AMV", name: "Amaravati secretariat", at: [80.5101, 16.5087], radiusKm: 2, reason: "Government complex" },
@@ -84,6 +84,16 @@ export function sampleNotams(now = new Date()): Notam[] {
       text: "Aerobatic display. Drone operations prohibited during the display window.",
     },
     {
+      id: "N-SAMPLE-04",
+      title: "Ceremonial rehearsal, New Delhi",
+      at: [77.2295, 28.6129],
+      radiusKm: 6,
+      maxFt: null,
+      from: day(0, 8),
+      to: day(3, 13),
+      text: "Parade rehearsals along Kartavya Path. All unmanned aircraft operations prohibited.",
+    },
+    {
       id: "N-SAMPLE-03",
       title: "Drone City test window, Orvakal",
       at: [78.135, 15.69],
@@ -98,9 +108,10 @@ export function sampleNotams(now = new Date()): Notam[] {
 
 export const DRONE_CITY: { name: string; at: LngLat } = { name: "Drone City, Orvakal", at: [78.135, 15.69] };
 
-export const AP_CENTER: LngLat = [80.6, 15.9];
+/** India, west-south to east-north, for framing the map. */
+export const INDIA_BOUNDS: [LngLat, LngLat] = [[68.1, 6.7], [97.4, 35.6]];
 
-/** Andhra Pradesh, west-south to east-north, for framing the map. */
+/** Andhra Pradesh, the launch state, where the simulated fleet flies. */
 export const AP_BOUNDS: [LngLat, LngLat] = [[76.8, 12.6], [84.8, 19.15]];
 
 /** Great-circle distance in km. */
@@ -151,6 +162,6 @@ export function zonesGeoJSON(notams: Notam[]) {
 export function airportsGeoJSON() {
   return {
     type: "FeatureCollection",
-    features: AIRPORTS.map((a) => ({ type: "Feature", properties: { label: `${a.code} · ${a.name}` }, geometry: { type: "Point", coordinates: a.at } })),
+    features: AIRPORTS.map((a) => ({ type: "Feature", properties: { label: `${a.code} · ${a.name}`, size: a.size }, geometry: { type: "Point", coordinates: a.at } })),
   } as GeoJSON.FeatureCollection;
 }

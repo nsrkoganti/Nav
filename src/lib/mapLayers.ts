@@ -1,5 +1,5 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { AIRPORTS, DRONE_CITY, zonesGeoJSON, type Notam } from "./airspace";
+import { AIRPORTS, DRONE_CITY, airportsGeoJSON, zonesGeoJSON, type Notam } from "./airspace";
 
 type MapLib = typeof import("maplibre-gl");
 
@@ -36,10 +36,13 @@ export function addAirspace(map: MapLibreMap, lib: MapLib, notams: Notam[]) {
     el.innerHTML = `<span class="h-1.5 w-1.5 bg-current"></span>${code}`;
     return el;
   };
-  for (const a of AIRPORTS) {
+  // Every airport as a dot; only the large ones get a label, or the national view drowns in them.
+  map.addSource("airports", { type: "geojson", data: airportsGeoJSON() });
+  map.addLayer({ id: "airports", type: "circle", source: "airports", paint: { "circle-radius": 2.5, "circle-color": "#121212" } });
+  for (const a of AIRPORTS.filter((x) => x.size === "large")) {
     new lib.Marker({ element: label(a.code, "bg-paper/95 px-1 py-px text-ink ring-1 ring-hair") })
       .setLngLat(a.at)
-      .setPopup(new lib.Popup({ offset: 10 }).setText(`${a.code} · ${a.name} airport`))
+      .setPopup(new lib.Popup({ offset: 10 }).setText(`${a.code} · ${a.name}`))
       .addTo(map);
   }
   new lib.Marker({ element: label("DRONE CITY", "bg-ink px-1 py-px text-paper") })

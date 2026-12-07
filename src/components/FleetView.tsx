@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
 import { MapView } from "@/components/MapView";
-import { AIRPORTS, RED_ZONES, RULES, distanceKm, sampleNotams, type LngLat } from "@/lib/airspace";
+import { AIRPORTS, AP_BOUNDS, RED_ZONES, RULES, distanceKm, sampleNotams, type LngLat } from "@/lib/airspace";
 import { addAirspace } from "@/lib/mapLayers";
 
-// Simulated fleet: real kinds of work in AP, invented operators and routes.
+// Simulated fleet in the launch state, Andhra Pradesh: real kinds of work, invented operators and routes.
 type Drone = { id: string; operator: string; mission: string; altitudeFt: number; route: LngLat[]; kmh: number };
 
 const DRONES: Drone[] = [
@@ -141,7 +141,7 @@ export function FleetView() {
   return (
     <div className="grid flex-1 grid-rows-[55vh_auto] lg:h-[calc(100vh-3.5rem)] lg:grid-cols-[1fr_440px] lg:grid-rows-1">
       <div className="relative">
-        <MapView onReady={onReady} />
+        <MapView onReady={onReady} bounds={AP_BOUNDS} />
         <p className="pointer-events-none absolute bottom-3 left-3 border border-hair bg-paper/95 px-2 py-1 font-mono text-[10.5px] text-muted">
           SIMULATED FLEET · {SPEEDUP}× · SAMPLE AIRSPACE
         </p>
