@@ -6,6 +6,9 @@ airspace layer serves advanced air mobility: eVTOL air taxis carrying passengers
 
 ## Roadmap
 
+Full module plan (an airline-style operations suite like ARMS, for low altitude): [docs/PLATFORM.md](docs/PLATFORM.md).
+
+
 1. **M0–M6 Pre-flight and compliance:** airspace, NOTAMs, the check, planning and the log.
 2. **M6–M12 Fleet and separation:** shared flight intent, conflict and geofence alerts, a corridor with APDC.
 3. **M12–M24 Traffic service provider:** licensed provider, connected to AAI and DigitalSky.
