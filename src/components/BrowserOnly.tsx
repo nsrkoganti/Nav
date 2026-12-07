@@ -8,3 +8,4 @@ const loading = () => <div className="flex flex-1 items-center justify-center te
 export const Airspace = dynamic(() => import("@/components/AirspaceView").then((m) => m.AirspaceView), { ssr: false, loading });
 export const Flights = dynamic(() => import("@/components/FlightsView").then((m) => m.FlightsView), { ssr: false, loading });
 export const Fleet = dynamic(() => import("@/components/FleetView").then((m) => m.FleetView), { ssr: false, loading });
+export const Registry = dynamic(() => import("@/components/RegistryView").then((m) => m.RegistryView), { ssr: false, loading });

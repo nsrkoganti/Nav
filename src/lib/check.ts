@@ -56,8 +56,9 @@ const overlaps = (aFrom: Date, aTo: Date, bFrom: Date, bTo: Date) => aFrom < bTo
 /**
  * The pre-flight check. Advisory only: it mirrors the published rules so the operator can see
  * problems early, but permission itself always comes from DigitalSky.
+ * `extra` items (such as airworthiness from the registry) count towards the verdict like the rest.
  */
-export function checkFlight(f: Flight, notams: Notam[], weather: Weather | null): CheckResult {
+export function checkFlight(f: Flight, notams: Notam[], weather: Weather | null, extra: CheckItem[] = []): CheckResult {
   const items: CheckItem[] = [];
 
   // Red zones
@@ -131,6 +132,8 @@ export function checkFlight(f: Flight, notams: Notam[], weather: Weather | null)
         : { id: "day", label: "Daylight", status: "warn", detail: "Night operation: check that your permission covers flying at night." },
     );
   }
+
+  items.push(...extra);
 
   const verdict: Verdict = items.some((i) => i.status === "fail")
     ? "no-fly"

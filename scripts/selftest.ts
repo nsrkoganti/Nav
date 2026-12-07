@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { checkFlight, type Flight } from "../src/lib/check";
 import { sampleNotams } from "../src/lib/airspace";
+import { airworthiness, paperwork, pilotFindings, type Aircraft, type Pilot } from "../src/lib/registry";
 
 const now = new Date();
 const base: Omit<Flight, "at"> = { altitudeFt: 120, start: now, end: new Date(now.getTime() + 3600_000), category: "micro", uin: true, rpc: true, insurance: true };
@@ -19,4 +20,17 @@ assert.equal(verdict([79.0, 15.0], { uin: false, rpc: false, category: "nano" })
 // 8–12 km from Vijayawada (16.5304, 80.7968) plus the 2 km perimeter: about 11 km east
 assert.equal(verdict([80.9, 16.5304], { altitudeFt: 150 }), "go", "8–12 km band at 150 ft");
 assert.equal(verdict([80.9, 16.5304], { altitudeFt: 300 }), "permission", "8–12 km band above 200 ft");
+
+// Registry: records feed the check
+const on = new Date("2026-12-07T10:00:00+05:30");
+const pilot: Pilot = { id: "p", name: "P", rpcNumber: "RPC-1", rpcUntil: "2027-06-30", categories: ["micro"] };
+const craft: Aircraft = { id: "a", name: "A", model: "", category: "micro", uin: "UA1", insuranceUntil: "2027-06-30", hours: 10, nextServiceHours: 50, batteryCycles: 10, batteryCycleLimit: 300 };
+const fromRecords = (p: Pilot, a: Aircraft) => checkFlight({ ...base, at: [79.0, 15.0], ...paperwork(p, a, on) }, notams, calm, airworthiness(a)).verdict;
+assert.equal(fromRecords(pilot, craft), "go", "valid pilot and aircraft");
+assert.equal(fromRecords({ ...pilot, rpcUntil: "2026-12-06" }, craft), "no-fly", "expired RPC");
+assert.equal(fromRecords(pilot, { ...craft, category: "small" }), "no-fly", "RPC does not cover the category");
+assert.equal(fromRecords(pilot, { ...craft, hours: 50 }), "no-fly", "service overdue");
+assert.equal(fromRecords(pilot, { ...craft, batteryCycles: 295 }), "go", "battery near limit only warns");
+assert.equal(paperwork(pilot, { ...craft, insuranceUntil: "2026-12-07" }, on).insurance, true, "insurance valid through its last day");
+assert.equal(pilotFindings({ ...pilot, rpcUntil: "2026-12-20" }, on)[0].status, "warn", "RPC expiring within 30 days");
 console.log("selftest: all pre-flight verdicts as expected");

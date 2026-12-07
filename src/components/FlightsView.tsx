@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { CheckList, DEFAULT_SETTINGS, SettingsFields, VerdictBadge, VerdictBlock, type Settings } from "@/components/CheckPanel";
 import { DRONE_CITY, sampleNotams } from "@/lib/airspace";
 import { checkFlight, fetchWeather, type CheckResult } from "@/lib/check";
+import { airworthiness, loadRegistry, paperwork, type Registry } from "@/lib/registry";
 
 type LoggedFlight = {
   id: string;
@@ -13,6 +15,8 @@ type LoggedFlight = {
   start: string;
   minutes: number;
   settings: Settings;
+  pilot?: string;
+  aircraft?: string;
   result: CheckResult;
   checkedAt: string;
 };
@@ -37,6 +41,12 @@ export function FlightsView() {
   const [result, setResult] = useState<CheckResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<LoggedFlight[]>([]);
+  const [reg, setReg] = useState<Registry>({ pilots: [], aircraft: [] });
+  const [pilotId, setPilotId] = useState("");
+  const [aircraftId, setAircraftId] = useState("");
+  const pilot = reg.pilots.find((p) => p.id === pilotId);
+  const craft = reg.aircraft.find((a) => a.id === aircraftId);
+  const fromRecords = Boolean(pilot && craft);
 
   // Coming from the Airspace map: take the point and altitude from the link, and load the logbook.
   useEffect(() => {
@@ -45,6 +55,10 @@ export function FlightsView() {
     // Reading the URL and storage can only happen in the browser, after the first render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLog(saved);
+    const r = loadRegistry();
+    setReg(r);
+    setPilotId(r.pilots[0]?.id ?? "");
+    setAircraftId(r.aircraft[0]?.id ?? "");
     if (q.get("lat") && q.get("lng")) {
       setLat(Number(q.get("lat")));
       setLng(Number(q.get("lng")));
@@ -63,16 +77,18 @@ export function FlightsView() {
     const from = new Date(start);
     const to = new Date(from.getTime() + minutes * 60_000);
     const weather = await fetchWeather([lng, lat], from);
-    const r = checkFlight({ at: [lng, lat], start: from, end: to, ...settings }, sampleNotams(), weather);
+    const used = pilot && craft ? { ...settings, ...paperwork(pilot, craft, from) } : settings;
+    const r = checkFlight({ at: [lng, lat], start: from, end: to, ...used }, sampleNotams(), weather, craft && pilot ? airworthiness(craft) : []);
     setResult(r);
     setBusy(false);
-    save([{ id: crypto.randomUUID(), name, lat, lng, start: from.toISOString(), minutes, settings, result: r, checkedAt: new Date().toISOString() }, ...log]);
+    const entry = { id: crypto.randomUUID(), name, lat, lng, start: from.toISOString(), minutes, settings: used, pilot: pilot?.name, aircraft: craft?.name, result: r, checkedAt: new Date().toISOString() };
+    save([entry, ...log]);
   };
 
   const exportCsv = () => {
     const rows = [
-      ["Name", "Start", "Minutes", "Latitude", "Longitude", "Altitude ft", "Category", "Verdict", "Checked at"],
-      ...log.map((f) => [f.name, f.start, f.minutes, f.lat, f.lng, f.settings.altitudeFt, f.settings.category, f.result.verdict, f.checkedAt]),
+      ["Name", "Start", "Minutes", "Latitude", "Longitude", "Altitude ft", "Category", "Pilot", "Aircraft", "Verdict", "Checked at"],
+      ...log.map((f) => [f.name, f.start, f.minutes, f.lat, f.lng, f.settings.altitudeFt, f.settings.category, f.pilot ?? "", f.aircraft ?? "", f.result.verdict, f.checkedAt]),
     ];
     const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a");
@@ -129,7 +145,40 @@ export function FlightsView() {
               <input type="number" min={5} max={480} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className={`${input} tabular text-ink`} />
             </label>
           </div>
-          <SettingsFields value={settings} onChange={setSettings} />
+          <div className="grid grid-cols-2 gap-3">
+            <label className={label}>
+              PILOT
+              <select value={pilotId} onChange={(e) => setPilotId(e.target.value)} className={`${input} text-ink`}>
+                <option value="">Enter by hand</option>
+                {reg.pilots.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={label}>
+              AIRCRAFT
+              <select value={aircraftId} onChange={(e) => setAircraftId(e.target.value)} className={`${input} text-ink`}>
+                <option value="">Enter by hand</option>
+                {reg.aircraft.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} · {a.category}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {fromRecords && (
+            <p className="text-[13px] text-muted">
+              Category, UIN, certificate, insurance, service hours and battery come from the{" "}
+              <Link href="/registry" className="border-b border-muted hover:text-ink">
+                registry
+              </Link>
+              .
+            </p>
+          )}
+          <SettingsFields value={settings} onChange={setSettings} altitudeOnly={fromRecords} />
           <button type="submit" disabled={busy} className="inline-flex h-12 w-full items-center justify-center gap-3 bg-ink text-[14px] font-medium text-paper transition-colors hover:bg-signal disabled:opacity-60">
             {busy ? "Checking…" : <>Check and log <span aria-hidden>→</span></>}
           </button>
@@ -177,6 +226,7 @@ export function FlightsView() {
                   <th className="py-2.5 pr-4 font-normal">START</th>
                   <th className="py-2.5 pr-4 font-normal">POSITION</th>
                   <th className="py-2.5 pr-4 font-normal">ALT</th>
+                  <th className="py-2.5 pr-4 font-normal">CREW</th>
                   <th className="py-2.5 font-normal">VERDICT</th>
                 </tr>
               </thead>
@@ -191,6 +241,7 @@ export function FlightsView() {
                       {f.lat.toFixed(4)}°N {f.lng.toFixed(4)}°E
                     </td>
                     <td className="tabular py-3 pr-4 font-mono text-[12px]">{f.settings.altitudeFt} FT</td>
+                    <td className="py-3 pr-4 text-[13px] text-graphite">{[f.pilot, f.aircraft].filter(Boolean).join(" · ") || "—"}</td>
                     <td className="py-3">
                       <VerdictBadge verdict={f.result.verdict} />
                     </td>

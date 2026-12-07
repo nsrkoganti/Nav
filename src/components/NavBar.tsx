@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/airspace", label: "Airspace" },
   { href: "/flights", label: "Flights" },
   { href: "/fleet", label: "Fleet" },
+  { href: "/registry", label: "Registry" },
 ];
 
 /** Local time in India, the way an ops room shows it. */

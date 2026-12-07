@@ -8,7 +8,7 @@ export const VERDICT: Record<Verdict, { label: string; note: string; text: strin
   "no-fly": { label: "No fly", note: "This flight is not allowed as planned.", text: "text-nofly", bg: "bg-nofly" },
 };
 
-const STATUS: Record<Status, { code: string; cls: string }> = {
+export const STATUS: Record<Status, { code: string; cls: string }> = {
   pass: { code: "PASS", cls: "text-go" },
   warn: { code: "CHECK", cls: "text-permit" },
   fail: { code: "FAIL", cls: "text-nofly" },
@@ -61,8 +61,11 @@ export type Settings = { altitudeFt: number; category: Category; uin: boolean; r
 
 export const DEFAULT_SETTINGS: Settings = { altitudeFt: 120, category: "micro", uin: true, rpc: true, insurance: true };
 
-/** Altitude, drone category and paperwork: the inputs the check needs besides place and time. */
-export function SettingsFields({ value, onChange }: { value: Settings; onChange: (s: Settings) => void }) {
+/**
+ * Altitude, drone category and paperwork: the inputs the check needs besides place and time.
+ * With `altitudeOnly`, category and paperwork come from the registry instead.
+ */
+export function SettingsFields({ value, onChange, altitudeOnly = false }: { value: Settings; onChange: (s: Settings) => void; altitudeOnly?: boolean }) {
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => onChange({ ...value, [k]: v });
   return (
     <div className="space-y-5">
@@ -87,41 +90,45 @@ export function SettingsFields({ value, onChange }: { value: Settings; onChange:
           <span>600</span>
         </span>
       </label>
-      <label className="block">
-        <span className="font-mono text-[10.5px] text-muted">DRONE CATEGORY</span>
-        <select
-          value={value.category}
-          onChange={(e) => set("category", e.target.value as Category)}
-          className="mt-1.5 h-10 w-full border border-hair bg-paper px-3 text-[14px]"
-        >
-          {CATEGORIES.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <fieldset>
-        <legend className="font-mono text-[10.5px] text-muted">PAPERWORK</legend>
-        <div className="mt-1.5 grid grid-cols-3 border border-hair">
-          {(
-            [
-              ["uin", "UIN"],
-              ["rpc", "Pilot RPC"],
-              ["insurance", "Insurance"],
-            ] as const
-          ).map(([k, label], i) => (
-            <label
-              key={k}
-              className={`flex cursor-pointer items-center justify-center gap-1.5 py-2.5 text-[13px] transition-colors ${i ? "border-l border-hair" : ""} ${value[k] ? "bg-ink text-paper" : "bg-paper text-muted hover:text-ink"}`}
+      {!altitudeOnly && (
+        <>
+          <label className="block">
+            <span className="font-mono text-[10.5px] text-muted">DRONE CATEGORY</span>
+            <select
+              value={value.category}
+              onChange={(e) => set("category", e.target.value as Category)}
+              className="mt-1.5 h-10 w-full border border-hair bg-paper px-3 text-[14px]"
             >
-              <input type="checkbox" checked={value[k]} onChange={(e) => set(k, e.target.checked)} className="sr-only" />
-              <span aria-hidden className={`h-1.5 w-1.5 ${value[k] ? "bg-signal" : "border border-muted"}`} />
-              {label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+              {CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset>
+            <legend className="font-mono text-[10.5px] text-muted">PAPERWORK</legend>
+            <div className="mt-1.5 grid grid-cols-3 border border-hair">
+              {(
+                [
+                  ["uin", "UIN"],
+                  ["rpc", "Pilot RPC"],
+                  ["insurance", "Insurance"],
+                ] as const
+              ).map(([k, label], i) => (
+                <label
+                  key={k}
+                  className={`flex cursor-pointer items-center justify-center gap-1.5 py-2.5 text-[13px] transition-colors ${i ? "border-l border-hair" : ""} ${value[k] ? "bg-ink text-paper" : "bg-paper text-muted hover:text-ink"}`}
+                >
+                  <input type="checkbox" checked={value[k]} onChange={(e) => set(k, e.target.checked)} className="sr-only" />
+                  <span aria-hidden className={`h-1.5 w-1.5 ${value[k] ? "bg-signal" : "border border-muted"}`} />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </>
+      )}
     </div>
   );
 }
