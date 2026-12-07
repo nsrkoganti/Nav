@@ -9,3 +9,4 @@ export const Airspace = dynamic(() => import("@/components/AirspaceView").then((
 export const Flights = dynamic(() => import("@/components/FlightsView").then((m) => m.FlightsView), { ssr: false, loading });
 export const Fleet = dynamic(() => import("@/components/FleetView").then((m) => m.FleetView), { ssr: false, loading });
 export const Registry = dynamic(() => import("@/components/RegistryView").then((m) => m.RegistryView), { ssr: false, loading });
+export const TechLog = dynamic(() => import("@/components/TechLogView").then((m) => m.TechLogView), { ssr: false, loading });

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CheckList, DEFAULT_SETTINGS, SettingsFields, VerdictBadge, VerdictBlock, type Settings } from "@/components/CheckPanel";
 import { DRONE_CITY, sampleNotams } from "@/lib/airspace";
 import { checkFlight, fetchWeather, type CheckResult } from "@/lib/check";
+import { toLocalInput } from "@/lib/time";
 import { airworthiness, loadRegistry, paperwork, type Registry } from "@/lib/registry";
 
 type LoggedFlight = {
@@ -23,25 +24,25 @@ type LoggedFlight = {
 
 const STORE = "nav-flights";
 
-const todayLocal = () => {
+/** The start of the next hour, for the plan form. */
+const nextHour = () => {
   const d = new Date();
   d.setMinutes(0, 0, 0);
   d.setHours(d.getHours() + 1);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:00`;
+  return toLocalInput(d);
 };
 
 export function FlightsView() {
   const [name, setName] = useState("Crop survey, block 7");
   const [lat, setLat] = useState(DRONE_CITY.at[1]);
   const [lng, setLng] = useState(DRONE_CITY.at[0]);
-  const [start, setStart] = useState(todayLocal);
+  const [start, setStart] = useState(nextHour);
   const [minutes, setMinutes] = useState(30);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<LoggedFlight[]>([]);
-  const [reg, setReg] = useState<Registry>({ pilots: [], aircraft: [] });
+  const [reg, setReg] = useState<Registry>({ pilots: [], aircraft: [], sorties: [], defects: [] });
   const [pilotId, setPilotId] = useState("");
   const [aircraftId, setAircraftId] = useState("");
   const pilot = reg.pilots.find((p) => p.id === pilotId);
@@ -78,7 +79,7 @@ export function FlightsView() {
     const to = new Date(from.getTime() + minutes * 60_000);
     const weather = await fetchWeather([lng, lat], from);
     const used = pilot && craft ? { ...settings, ...paperwork(pilot, craft, from) } : settings;
-    const r = checkFlight({ at: [lng, lat], start: from, end: to, ...used }, sampleNotams(), weather, craft && pilot ? airworthiness(craft) : []);
+    const r = checkFlight({ at: [lng, lat], start: from, end: to, ...used }, sampleNotams(), weather, craft && pilot ? airworthiness(craft, reg.defects) : []);
     setResult(r);
     setBusy(false);
     const entry = { id: crypto.randomUUID(), name, lat, lng, start: from.toISOString(), minutes, settings: used, pilot: pilot?.name, aircraft: craft?.name, result: r, checkedAt: new Date().toISOString() };

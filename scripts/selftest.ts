@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { checkFlight, type Flight } from "../src/lib/check";
 import { sampleNotams } from "../src/lib/airspace";
-import { airworthiness, paperwork, pilotFindings, type Aircraft, type Pilot } from "../src/lib/registry";
+import { airworthiness, paperwork, pilotFindings, type Aircraft, type Defect, type Pilot, recordSortie, type Registry } from "../src/lib/registry";
 
 const now = new Date();
 const base: Omit<Flight, "at"> = { altitudeFt: 120, start: now, end: new Date(now.getTime() + 3600_000), category: "micro", uin: true, rpc: true, insurance: true };
@@ -25,7 +25,7 @@ assert.equal(verdict([80.9, 16.5304], { altitudeFt: 300 }), "permission", "8–1
 const on = new Date("2026-12-07T10:00:00+05:30");
 const pilot: Pilot = { id: "p", name: "P", rpcNumber: "RPC-1", rpcUntil: "2027-06-30", categories: ["micro"] };
 const craft: Aircraft = { id: "a", name: "A", model: "", category: "micro", uin: "UA1", insuranceUntil: "2027-06-30", hours: 10, nextServiceHours: 50, batteryCycles: 10, batteryCycleLimit: 300 };
-const fromRecords = (p: Pilot, a: Aircraft) => checkFlight({ ...base, at: [79.0, 15.0], ...paperwork(p, a, on) }, notams, calm, airworthiness(a)).verdict;
+const fromRecords = (p: Pilot, a: Aircraft, defects: Defect[] = []) => checkFlight({ ...base, at: [79.0, 15.0], ...paperwork(p, a, on) }, notams, calm, airworthiness(a, defects)).verdict;
 assert.equal(fromRecords(pilot, craft), "go", "valid pilot and aircraft");
 assert.equal(fromRecords({ ...pilot, rpcUntil: "2026-12-06" }, craft), "no-fly", "expired RPC");
 assert.equal(fromRecords(pilot, { ...craft, category: "small" }), "no-fly", "RPC does not cover the category");
@@ -33,4 +33,16 @@ assert.equal(fromRecords(pilot, { ...craft, hours: 50 }), "no-fly", "service ove
 assert.equal(fromRecords(pilot, { ...craft, batteryCycles: 295 }), "go", "battery near limit only warns");
 assert.equal(paperwork(pilot, { ...craft, insuranceUntil: "2026-12-07" }, on).insurance, true, "insurance valid through its last day");
 assert.equal(pilotFindings({ ...pilot, rpcUntil: "2026-12-20" }, on)[0].status, "warn", "RPC expiring within 30 days");
+
+// Tech log: sorties add hours and cycles; defects ground or warn
+const reg: Registry = { pilots: [pilot], aircraft: [craft], sorties: [], defects: [] };
+const flown = recordSortie(reg, { id: "s", aircraftId: "a", pilotId: "p", takeoff: "2026-12-07T09:00:00Z", landing: "2026-12-07T09:45:00Z", batteries: 2, notes: "" });
+assert.equal(flown.aircraft[0].hours, 10.8, "45 min adds 0.75 h, rounded to 0.1");
+assert.equal(flown.aircraft[0].batteryCycles, 12, "two batteries used");
+assert.equal(flown.sorties.length, 1, "sortie logged");
+const defect = (grounding: boolean, closed?: string): Defect => ({ id: "d", aircraftId: "a", reported: "2026-12-07T10:00:00Z", text: "Prop chipped", grounding, closed });
+assert.equal(fromRecords(pilot, craft, [defect(true)]), "no-fly", "open grounding defect");
+assert.equal(fromRecords(pilot, craft, [defect(false)]), "go", "open minor defect only warns");
+assert.equal(fromRecords(pilot, craft, [defect(true, "2026-12-07T12:00:00Z")]), "go", "closed defect no longer grounds");
+assert.equal(fromRecords(pilot, craft, [{ ...defect(true), aircraftId: "other" }]), "go", "defect on another aircraft");
 console.log("selftest: all pre-flight verdicts as expected");

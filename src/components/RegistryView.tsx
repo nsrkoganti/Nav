@@ -206,7 +206,7 @@ export function RegistryView() {
                       {a.batteryCycles}/{a.batteryCycleLimit}
                     </td>
                     <td className="py-3 pr-4">
-                      <Findings findings={aircraftFindings(a, today)} />
+                      <Findings findings={aircraftFindings(a, reg.defects, today)} />
                     </td>
                     {actions(
                       () => setEditAircraft(a),

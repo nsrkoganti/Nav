@@ -21,7 +21,28 @@ export type Aircraft = {
   batteryCycleLimit: number;
 };
 
-export type Registry = { pilots: Pilot[]; aircraft: Aircraft[] };
+/** One flight actually flown, as entered in the tech log after landing. */
+export type Sortie = {
+  id: string;
+  aircraftId: string;
+  pilotId: string;
+  takeoff: string; // ISO
+  landing: string; // ISO
+  batteries: number; // battery cycles used
+  notes: string;
+};
+
+export type Defect = {
+  id: string;
+  aircraftId: string;
+  reported: string; // ISO
+  text: string;
+  grounding: boolean; // aircraft may not fly until closed
+  closed?: string; // ISO
+  action?: string; // what was done to close it
+};
+
+export type Registry = { pilots: Pilot[]; aircraft: Aircraft[]; sorties: Sortie[]; defects: Defect[] };
 
 export type Finding = { status: Status; detail: string };
 
@@ -44,20 +65,28 @@ export function pilotFindings(p: Pilot, on: Date): Finding[] {
   return [expiry(`RPC ${p.rpcNumber}`, p.rpcUntil, on)];
 }
 
-export function aircraftFindings(a: Aircraft, on: Date): Finding[] {
+export function aircraftFindings(a: Aircraft, defects: Defect[], on: Date): Finding[] {
   const out: Finding[] = [];
   if (!a.uin) out.push(a.category === "nano" ? { status: "pass", detail: "Nano: UIN not needed for non-commercial use." } : { status: "fail", detail: "Not registered: no UIN." });
   out.push(expiry("Insurance", a.insuranceUntil, on));
-  return [...out, ...airworthiness(a)];
+  return [...out, ...airworthiness(a, defects)];
 }
 
-/** Service hours and battery life: can this aircraft fly, regardless of paperwork? */
-export function airworthiness(a: Aircraft): CheckItem[] {
+/** Service hours, battery life and open defects: can this aircraft fly, regardless of paperwork? */
+export function airworthiness(a: Aircraft, defects: Defect[]): CheckItem[] {
   const toService = a.nextServiceHours - a.hours;
   const cyclesLeft = a.batteryCycleLimit - a.batteryCycles;
   const service = { id: "svc", label: `Maintenance · ${a.name}` };
   const battery = { id: "bat", label: `Battery · ${a.name}` };
+  const open = defects.filter((d) => d.aircraftId === a.id && !d.closed);
+  const grounding = open.filter((d) => d.grounding);
+  const defect = { id: "def", label: `Defects · ${a.name}` };
   return [
+    grounding.length
+      ? { ...defect, status: "fail", detail: `Grounded: ${grounding.map((d) => d.text).join("; ")}` }
+      : open.length
+        ? { ...defect, status: "warn", detail: `Open: ${open.map((d) => d.text).join("; ")}` }
+        : { ...defect, status: "pass", detail: "No open defects." },
     toService <= 0
       ? { ...service, status: "fail", detail: `Service overdue by ${(-toService).toFixed(1)} h.` }
       : toService < 5
@@ -84,11 +113,28 @@ export function paperwork(p: Pilot, a: Aircraft, on: Date) {
   };
 }
 
+/** Flight time of a sortie in hours. */
+export const sortieHours = (s: Sortie) => (new Date(s.landing).getTime() - new Date(s.takeoff).getTime()) / 3_600_000;
+
+/** Enter a flown sortie: it goes in the log and adds its hours and battery cycles to the aircraft. */
+export function recordSortie(r: Registry, s: Sortie): Registry {
+  const h = sortieHours(s);
+  return {
+    ...r,
+    sorties: [s, ...r.sorties],
+    aircraft: r.aircraft.map((a) =>
+      a.id === s.aircraftId ? { ...a, hours: Math.round((a.hours + h) * 10) / 10, batteryCycles: a.batteryCycles + s.batteries } : a,
+    ),
+  };
+}
+
 const STORE = "nav-registry";
 
 export function loadRegistry(): Registry {
   const raw = localStorage.getItem(STORE);
-  return raw ? (JSON.parse(raw) as Registry) : SAMPLE;
+  if (!raw) return SAMPLE;
+  // Registries saved before the tech log existed have no sorties or defects.
+  return { sorties: [], defects: [], ...JSON.parse(raw) };
 }
 
 export function saveRegistry(r: Registry) {
@@ -96,6 +142,8 @@ export function saveRegistry(r: Registry) {
 }
 
 const SAMPLE: Registry = {
+  sorties: [],
+  defects: [{ id: "d1", aircraftId: "a2", reported: "2026-12-05T09:30:00+05:30", text: "Left spray nozzle drips after shut-off", grounding: false }],
   pilots: [
     { id: "p1", name: "K. Lakshmi", rpcNumber: "RPC-AP-0412", rpcUntil: "2034-03-31", categories: ["nano", "micro", "small"] },
     { id: "p2", name: "S. Ravi Teja", rpcNumber: "RPC-AP-0977", rpcUntil: "2027-01-02", categories: ["nano", "micro"] },
